@@ -203,7 +203,7 @@
       <span>已检查 <b class="mono" id="stDone">0</b> 只</span>
       <span class="hl">命中 <b class="mono" id="stHits">0</b> 只</span>
       <span>用时 <b class="mono" id="stTime">--</b> 秒</span>
-      <span style="margin-left:auto">资金介入度 → 信息热度 → 市场人气 · 点击行查看个股</span>
+      <span style="margin-left:auto">资金介入度 → 信息贴合度 → 市场人气 · 点击行查看个股</span>
     </div>
   </div>
 
@@ -212,7 +212,7 @@
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列。<br>结果排序：① 资金介入度：当日主力净流入额从大到小（同时显示主力净占比）；② 市场信息热度：近 7 天东方财富个股相关资讯去重数量从多到少；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
+    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列。<br>结果排序：① 资金介入度：当日主力净流入额从大到小（同时显示主力净占比）；② 市场信息贴合度：仅分析近 7 天政策、产业和行业相关公开资讯标题，按个股与行业关联程度及利好、利空方向进行规则评分，分数从高到低；资金流向、龙虎榜等纯交易资讯不计入，利好加分、利空减分，鼠标悬停可查看主要计分标题；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
   </div>
 
   <footer>
@@ -528,7 +528,7 @@ window.addEventListener("resize", () => {
 });
 
 /* ---------- 资金、资讯与排序工具 ---------- */
-const FUND_URL = (secids) => `https://push2delay.eastmoney.com/api/qt/ulist.np/get?secids=${secids}&fields=f12,f14,f62,f184&fltt=2&invt=2`;
+const FUND_URL = (secids) => `https://push2delay.eastmoney.com/api/qt/ulist.np/get?secids=${secids}&fields=f12,f14,f62,f184,f100&fltt=2&invt=2`;
 const finiteNum = (v) => (v == null || v === "" || isNaN(Number(v)) ? null : Number(v));
 const descMissingLast = (a, b, key) => {
   const av = a[key], bv = b[key];
@@ -546,7 +546,7 @@ const fmtMoney = (v) => {
     : a.toFixed(0));
 };
 
-// 资金介入度：东财当日主力净流入额 f62，同时展示主力净占比 f184
+// 资金介入度：东财当日主力净流入额 f62、主力净占比 f184；f100 用于行业信息匹配
 async function fetchCapitalMap(list) {
   const map = new Map();
   for (let i = 0; i < list.length; i += 50) {
@@ -554,17 +554,50 @@ async function fetchCapitalMap(list) {
     if (!secids) continue;
     const d = await getJSON(FUND_URL(secids));
     for (const it of (d.data && d.data.diff) || []) {
-      map.set(it.f12, { fundAmount: finiteNum(it.f62), fundRatio: finiteNum(it.f184) });
+      map.set(it.f12, {
+        fundAmount: finiteNum(it.f62), fundRatio: finiteNum(it.f184),
+        industry: String(it.f100 || "").replace(/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+$/g, ""),
+      });
     }
   }
   return map;
 }
 
-// 信息热度：近 7 天东财个股相关资讯去重数量，按名称检索，最多取 300 条
-async function fetchNewsHeat(name) {
+// 政策/行业信息贴合度：仅根据公开资讯标题做可解释的规则评分，不使用资讯总数代替利好度
+const POLICY_RE = /(政策|国务院|中共中央|发改委|工信部|财政部|央行|证监会|商务部|科技部|住建部|交通运输部|国家能源局|国家数据局|国家税务总局|海关总署|省政府|市政府|部委|规划|指导意见|实施方案|工作方案|条例|试点|批复|补贴|补助|减税|免税|降费|降准|降息|专项资金|政府采购|放宽|放开|开放融合)/;
+const INDUSTRY_RE = /(行业|产业|板块|概念|产业链|供应链|需求|订单|中标|涨价|产能|产量|销量|出口|进口|景气|技术|突破|量产|新品|装机|招标|采购|库存|复苏|市场)/;
+const TRADE_RE = /(主力资金|资金流向|龙虎榜|融资客|两融|涨停|跌停|股价|异动|收评|午评|复盘|净买入|净卖出|净流入|净流出|封单|营业部|筹码|股东户数|逆市|短线拉升|尾盘|特大单|大宗交易|减持|增持)/;
+const POSITIVE_RE = /(利好|支持|鼓励|促进|加快|推动|放宽|放开|开放|获批|批准|批复|补贴|补助|减税|免税|降费|降准|降息|增长|提升|扩大|扩容|突破|中标|签约|订单|涨价|供不应求|复苏|景气|创新高|倍增|新增|落地|启动|试点|示范|采购|招标|投产|达产|量产|新动力|红利|机遇|受益|提振|回暖|向好|改善|扭亏|减亏)/g;
+const NEGATIVE_RE = /(利空|处罚|立案|调查|警示|违规|亏损|下滑|下降|减少|收缩|裁员|停产|减产|退市|违约|召回|禁令|限制|收紧|加征关税|制裁|拖累|下跌|暴跌|疲弱|承压|事故)/g;
+const matchCount = (title, re) => (title.match(re) || []).length;
+
+function classifyInfoTitle(rawTitle, name, industry) {
+  const title = String(rawTitle || "").replace(/<[^>]+>/g, "");
+  const isPolicy = POLICY_RE.test(title);
+  const industryHit = !!industry && industry.length >= 2 && title.includes(industry);
+  const isIndustry = industryHit || INDUSTRY_RE.test(title);
+  // 纯行情、资金与龙虎榜消息不计入政策/行业利好度；政策消息不因含板块等词被误排除
+  if ((!isPolicy && !isIndustry) || (TRADE_RE.test(title) && !isPolicy)) return null;
+  const alias = String(name || "").replace(/(发展|股份|科技|集团|控股|国际|实业|有限公司|公司)$/g, "");
+  const nameHit = !!name && title.includes(name);
+  const aliasHit = alias.length >= 2 && title.includes(alias);
+  const relevance = (isPolicy && isIndustry ? 5 : isPolicy ? 4 : 3)
+    + (nameHit ? 2 : aliasHit ? 1 : 0) + (industryHit ? 2 : 0);
+  const positive = matchCount(title, POSITIVE_RE);
+  const negative = matchCount(title, NEGATIVE_RE);
+  // 有明确利空词时保守减分；无明显方向的政策/行业消息只计入条数，不计利好分
+  const direction = negative ? -1 : positive ? 1 : 0;
+  const strength = Math.min(3, direction < 0 ? negative : positive);
+  const score = direction * Math.min(15, relevance + Math.max(0, strength - 1) * 2);
+  return { title, isPolicy, isIndustry, score };
+}
+
+// 近 7 天按股票名称检索，URL 与规范化标题双重去重；利好加分、利空减分，最多取 300 条
+async function fetchInfoFit(name, industry) {
   const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const seen = new Set();
-  let latestT = 0, newsLatest = "", truncated = false;
+  const seenUrls = new Set(), seenTitles = new Set();
+  const articles = [];
+  let latestT = 0, infoLatest = "", truncated = false;
   const parseDate = (s) => {
     const t = new Date(String(s || "").replace(/-/g, "/")).getTime();
     return Number.isFinite(t) ? t : 0;
@@ -589,13 +622,27 @@ async function fetchNewsHeat(name) {
       const t = parseDate(it.date);
       if (t) oldest = Math.min(oldest, t);
       if (!t || t < cutoff || t > Date.now() + 5 * 60 * 1000) continue;
-      seen.add(it.url || `${it.title}|${it.date}`);
-      if (t > latestT) { latestT = t; newsLatest = String(it.date || ""); }
+      const info = classifyInfoTitle(it.title, name, industry);
+      if (!info) continue;
+      const urlKey = it.url || `${info.title}|${it.date}`;
+      const titleKey = info.title.replace(/[\s【】\[\]（）()，,。.：:；;！!？?|丨_-]/g, "");
+      if (seenUrls.has(urlKey) || seenTitles.has(titleKey)) continue;
+      seenUrls.add(urlKey); seenTitles.add(titleKey);
+      articles.push({ ...info, date: String(it.date || ""), time: t });
+      if (t > latestT) { latestT = t; infoLatest = String(it.date || ""); }
     }
     if (items.length < 100 || oldest < cutoff) break;
     if (page === 3) truncated = true;
   }
-  return { newsCount: seen.size, newsLatest, newsTruncated: truncated };
+  const infoScore = articles.reduce((sum, x) => sum + x.score, 0);
+  const infoTitles = [...articles].sort((a, b) => Math.abs(b.score) - Math.abs(a.score) || b.time - a.time)
+    .slice(0, 3).map((x) => ({ title: x.title, score: x.score, date: x.date }));
+  return {
+    infoScore, infoLatest, infoTitles, infoTruncated: truncated,
+    policyCount: articles.filter((x) => x.isPolicy).length,
+    industryCount: articles.filter((x) => x.isIndustry).length,
+    infoCount: articles.length,
+  };
 }
 
 /* ---------- 扫描 ---------- */
@@ -739,8 +786,8 @@ async function runScan(isAuto) {
     await Promise.all(Array.from({ length: 5 }, worker));
     if (cancelFlag) return finish();
 
-    // 三级排序：资金介入度 → 市场信息热度 → 市场人气；缺失数据排在后面
-    $("statusTxt").textContent = results.length ? "正在汇总资金、资讯和人气…" : "";
+    // 三级排序：资金介入度 → 政策/行业信息贴合度 → 市场人气；缺失数据排在后面
+    $("statusTxt").textContent = results.length ? "正在汇总资金、政策行业消息和人气…" : "";
     const capitalPromise = fetchCapitalMap(results).catch(() => new Map());
     const rankMap = await rankPromise;
     const capitalMap = await capitalPromise;
@@ -749,22 +796,24 @@ async function runScan(isAuto) {
       const fund = capitalMap.get(r.code);
       r.fundAmount = fund ? fund.fundAmount : null;
       r.fundRatio = fund ? fund.fundRatio : null;
+      r.industry = fund ? fund.industry : "";
     }
     const newsQueue = [...results];
     await Promise.all(Array.from({ length: Math.min(5, newsQueue.length) }, async () => {
       while (newsQueue.length && !cancelFlag) {
         const r = newsQueue.shift();
         try {
-          Object.assign(r, await fetchNewsHeat(r.name));
+          Object.assign(r, await fetchInfoFit(r.name, r.industry));
         } catch (e) {
-          r.newsCount = null; r.newsLatest = ""; r.newsTruncated = false;
+          r.infoScore = null; r.infoLatest = ""; r.infoTitles = []; r.infoTruncated = false;
+          r.policyCount = 0; r.industryCount = 0; r.infoCount = 0;
         }
       }
     }));
     if (cancelFlag) return finish();
     results.sort((a, b) =>
       descMissingLast(a, b, "fundAmount") ||
-      descMissingLast(a, b, "newsCount") ||
+      descMissingLast(a, b, "infoScore") ||
       (a.rk || 9999) - (b.rk || 9999) ||
       b.lastZT.localeCompare(a.lastZT) || a.code.localeCompare(b.code));
     const secs = ((Date.now() - t0) / 1000).toFixed(0);
@@ -805,11 +854,16 @@ function renderResults(list, totalCand, secs, rankOk = false) {
   }
   const rows = list.map((r) => {
     const tx = txCode(r);
+    const infoDetail = r.infoScore == null ? "信息接口暂不可用" :
+      (r.infoTitles && r.infoTitles.length
+        ? r.infoTitles.map((x) => `${x.score > 0 ? "+" : ""}${x.score} 分｜${x.title}`).join("\n")
+        : "近 7 天无政策或行业相关消息");
+    const infoColor = r.infoScore > 0 ? "#34d399" : r.infoScore < 0 ? "#fb7185" : "#a1a1aa";
     return `<tr data-tx="${tx}" data-name="${esc(r.name)}">
       <td><span class="nm">${esc(r.name)}</span>${r.lbc >= 2 ? `<span class="lb">${r.lbc} 连板</span>` : ""}<br><span class="cd mono">${r.code}</span></td>
       <td><span class="mono ${cls(r.pct)}">${r.price.toFixed(2)}</span><br><span class="sub mono ${cls(r.pct)}">${sgn(r.pct)}%</span></td>
       <td><span class="mono ${cls(r.fundAmount)}" style="font-weight:700">${fmtMoney(r.fundAmount)}</span><br><span class="sub mono" style="color:#71717a">${r.fundAmount == null ? "资金暂缺" : `净比 ${sgn(r.fundRatio)}%`}</span></td>
-      <td><span class="mono" style="color:#7dd3fc;font-weight:700">${r.newsCount == null ? "--" : `${r.newsCount}${r.newsTruncated ? "+" : ""} 条`}</span><br><span class="sub" style="color:#71717a">${r.newsCount == null ? "资讯暂缺" : `近7天${r.newsLatest ? " · " + r.newsLatest.slice(5, 10) : ""}`}</span></td>
+      <td title="${esc(`${r.industry ? "所属行业：" + r.industry + "\n" : ""}${infoDetail}`)}"><span class="mono" style="color:${infoColor};font-weight:700">${r.infoScore == null ? "--" : `${r.infoScore > 0 ? "+" : ""}${r.infoScore} 分`}</span><br><span class="sub" style="color:#71717a">${r.infoScore == null ? "信息暂缺" : `政策 ${r.policyCount} · 行业 ${r.industryCount}`}</span></td>
       <td>${r.rk ? `<span class="hot">🔥 ${r.rk}</span><br><span class="sub" style="color:#71717a">人气排名</span>` : `<span class="sub" style="color:#52525b">${rankOk ? "未上榜" : "--"}</span>`}</td>
       <td class="mono" style="color:#d4d4d8">${fmtZT(r.lastZT)}<br><span class="sub mono" style="color:#71717a">板价 ${r.ztPrice.toFixed(2)}</span><br><span class="sub mono" style="color:#34d399">${r.surgeDate}放${r.surgeCnt}天 → ${r.shrinkDate}缩${r.shrinkCnt}天</span></td>
       <td><span class="trend-tag">均线多头</span><br><span class="sub mono" style="color:#71717a">M5 ${r.ma5.toFixed(2)} · M10 ${r.ma10.toFixed(2)} · M20 ${r.ma20.toFixed(2)}</span></td>
@@ -817,7 +871,7 @@ function renderResults(list, totalCand, secs, rankOk = false) {
     </tr>`;
   }).join("");
   $("resultBox").innerHTML = `<div style="overflow-x:auto"><table>
-    <thead><tr><th>名称 / 代码</th><th>最新价</th><th>资金介入度</th><th>信息热度</th><th>市场人气</th><th class="hide-sm">最近涨停</th><th class="hide-sm">日K趋势</th><th></th></tr></thead>
+    <thead><tr><th>名称 / 代码</th><th>最新价</th><th>资金介入度</th><th>信息贴合度</th><th>市场人气</th><th class="hide-sm">最近涨停</th><th class="hide-sm">日K趋势</th><th></th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
   $("resultBox").querySelectorAll("tbody tr").forEach((tr) => {
     tr.addEventListener("click", (e) => {
@@ -838,7 +892,7 @@ $("autoSw").addEventListener("click", function () {
     toast("已开启每 10 分钟自动扫描", 3000);
   } else {
     clearInterval(autoTimer);
-    toast("已关闭自动扫描", 3000);
+    toast("已关闭每 10 分钟自动扫描", 3000);
   }
 });
 </script>
