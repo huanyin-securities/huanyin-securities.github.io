@@ -299,7 +299,7 @@ const fmtZT = (dt) => (dt.length === 8 ? dt.slice(4, 6) + "-" + dt.slice(6, 8) :
 const fmtM30 = (dt) => (dt.length === 12 ? dt.slice(4, 6) + "-" + dt.slice(6, 8) + " " + dt.slice(8, 10) + ":" + dt.slice(10, 12) : dt);
 const cls = (v) => (v == null || isNaN(v) ? "flat" : v > 0 ? "up" : v < 0 ? "dn" : "flat");
 const sgn = (v, d = 2) => (v == null || isNaN(v) ? "--" : (v > 0 ? "+" : "") + Number(v).toFixed(d));
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function toast(msg, ms = 5000) {
   const t = $("toast");
@@ -315,10 +315,10 @@ function beep() {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.connect(g); g.connect(ctx.destination);
       o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, s);
-      g.gain.exponentialRampToValueAtTime(0.2, s + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, s + d);
-      o.start(s); o.stop(s + d);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + s);
+      g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + s + d);
+      o.start(ctx.currentTime + s); o.stop(ctx.currentTime + s + d + 0.05);
     };
     play(880, 0, 0.18); play(1174.66, 0.2, 0.28);
     setTimeout(() => ctx.close().catch(() => {}), 1200);
