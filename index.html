@@ -168,7 +168,7 @@
   <div class="bar">
     <span class="logo"><span class="dot">◉</span> Huan Yin Securities</span>
     <span id="mkt" class="badge"><span class="pd"></span><span id="mktTxt">检测中</span></span>
-    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 连放后连缩 × 期间30分走强</span>
+    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 连放后连缩 × 近 2 日30分走强</span>
     <span class="clock mono" id="clock"></span>
   </div>
 </header>
@@ -213,7 +213,7 @@
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>③</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列；<b>⑥</b> 最近涨停日至今的 30 分钟 K 线中，最近一根放量 K 线的成交量 ≥ 前一根 30 分钟 K 线 × 阈值，且最新 30 分钟收盘价高于该放量 K 线收盘价（期间放量走强）。<br>结果排序：按市场热度（东方财富人气榜 TOP100，排名越靠前热度越高）从高到低排列，未上榜个股按最近涨停日期倒序排列。
+    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>③</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列；<b>⑥</b> 近 2 个交易日的 30 分钟 K 线中，最近一根放量 K 线的成交量 ≥ 前一根 30 分钟 K 线 × 阈值，且最新 30 分钟收盘价高于该放量 K 线收盘价（近 2 日放量走强）。<br>结果排序：按市场热度（东方财富人气榜 TOP100，排名越靠前热度越高）从高到低排列，未上榜个股按最近涨停日期倒序排列。
   </div>
 
   <footer>
@@ -248,7 +248,7 @@ async function fetchDaily(tx) {
   }
   throw lastErr || new Error("日K数据源全部不可用");
 }
-// 最近 80 根 30 分钟 K 线，覆盖约 10 个交易日，用于判断最近涨停日至今的放量走强
+// 最近 80 根 30 分钟 K 线，覆盖约 10 个交易日，用于判断近 2 个交易日的放量走强
 const M30_URL = (tx) => `https://proxy.finance.qq.com/ifzqgtimg/appstock/app/kline/mkline?param=${tx},m30,,80`;
 // 东财人气榜（市场热度）：每次扫描取 TOP100，rk 越小热度越高
 const RANK_URL = "https://emappdata.eastmoney.com/stockrank/getAllCurrentList";
@@ -299,7 +299,7 @@ const fmtZT = (dt) => (dt.length === 8 ? dt.slice(4, 6) + "-" + dt.slice(6, 8) :
 const fmtM30 = (dt) => (dt.length === 12 ? dt.slice(4, 6) + "-" + dt.slice(6, 8) + " " + dt.slice(8, 10) + ":" + dt.slice(10, 12) : dt);
 const cls = (v) => (v == null || isNaN(v) ? "flat" : v > 0 ? "up" : v < 0 ? "dn" : "flat");
 const sgn = (v, d = 2) => (v == null || isNaN(v) ? "--" : (v > 0 ? "+" : "") + Number(v).toFixed(d));
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function toast(msg, ms = 5000) {
   const t = $("toast");
@@ -315,10 +315,10 @@ function beep() {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.connect(g); g.connect(ctx.destination);
       o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + s);
-      g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + s + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + s + d);
-      o.start(ctx.currentTime + s); o.stop(ctx.currentTime + s + d + 0.05);
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(0.2, s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+      o.start(s); o.stop(s + d);
     };
     play(880, 0, 0.18); play(1174.66, 0.2, 0.28);
     setTimeout(() => ctx.close().catch(() => {}), 1200);
@@ -598,7 +598,7 @@ async function runScan(isAuto) {
       return finish();
     }
 
-    // 阶段 2：日K五条件 + 最近涨停日至今的30分钟放量走强（并发 5）
+    // 阶段 2：日K五条件 + 近 2 个交易日的30分钟放量走强（并发 5）
     const results = [];
     const queue = [...candidates];
     let done = 0, hits = 0;
@@ -646,15 +646,18 @@ async function runScan(isAuto) {
               }
             }
             if (bull && seqOk && last > ma5 && c.ztPrice > 0 && last > c.ztPrice) {
-              // 条件⑥：最近涨停日至今，取最近一根达到阈值的30分钟放量K线，最新30分钟收盘价须高于其收盘价
+              // 条件⑥：近 2 个交易日，取最近一根达到阈值的30分钟放量K线，最新30分钟收盘价须高于其收盘价
               const m30 = await getJSON(M30_URL(txCode(c)));
               const bars = (m30.data[txCode(c)] || {}).m30 || [];
               const n = bars.length;
               if (n >= 4) {
+                // 以30分钟K线实际出现的交易日为准，取最近两个交易日，而非两个自然日
+                const tradeDates = [...new Set(bars.map((b) => String(b[0]).slice(0, 8)))].sort();
+                const m30Start = tradeDates[Math.max(0, tradeDates.length - 2)] || "";
                 let spikeClose = 0, spikeRatio = 0, spikeTime = "";
                 for (let i = n - 2; i >= 1; i--) {
                   const barDate = String(bars[i][0]).slice(0, 8);
-                  if (barDate < c.lastZT) break;
+                  if (barDate < m30Start) break;
                   const v = Number(bars[i][5]), vp = Number(bars[i - 1][5]);
                   const r = vp > 0 ? v / vp : 0;
                   if (r >= volThreshold) {
