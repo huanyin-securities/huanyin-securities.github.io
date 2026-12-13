@@ -149,6 +149,7 @@
   .flow-row:last-child { border-bottom: none; }
   .flow-amt { position: relative; height: 18px; background: #18181b; border-radius: 4px;
     overflow: hidden; text-align: right; line-height: 18px; padding-right: 5px; }
+  .flow-amt i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(244,63,94,.25); }
   .flow-amt.out i { background: rgba(16,185,129,.25); }
   .flow-amt span { position: relative; font-weight: 700; }
   .flow-pct { text-align: right; white-space: nowrap; }
@@ -211,7 +212,7 @@
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 > MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列。<br>结果排序：① 资金介入度：当日主力净流入额从大到小（同时显示主力净占比）；② 市场信息贴合度：仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分，分数从高到低；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，利好加分、利空减分，鼠标悬停可查看主要计分标题；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
+    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列。<br>结果排序：① 资金介入度：当日主力净流入额从大到小（同时显示主力净占比）；② 市场信息贴合度：仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分，分数从高到低；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，利好加分、利空减分，鼠标悬停可查看主要计分标题；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
   </div>
 
   <footer>
@@ -308,15 +309,12 @@ function beep() {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const play = (f, s, d) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
-      const p = ctx.currentTime + s;
-      o.frequency.setValueAtTime(f, p);
-      o.frequency.exponentialRampToValueAtTime(f * 1.2, p + 0.02);
-      o.frequency.exponentialRampToValueAtTime(f, p + d);
       o.connect(g); g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.0001, p);
-      g.gain.exponentialRampToValueAtTime(0.2, p + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, p + d);
-      o.start(p); o.stop(p + d + 0.05);
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + s);
+      g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + s + d);
+      o.start(ctx.currentTime + s); o.stop(ctx.currentTime + s + d + 0.05);
     };
     play(880, 0, 0.18); play(1174.66, 0.2, 0.28);
     setTimeout(() => ctx.close().catch(() => {}), 1200);
@@ -360,10 +358,11 @@ function drawIdxChart(canvas, closes, up) {
   const px = (i) => (i / (closes.length - 1)) * (w - 2) + 1;
   const py = (v) => h - 3 - ((v - min) / span) * (h - 6);
   ctx.beginPath();
-  closes.forEach((v, i) => i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v)));
+  closes.forEach((v, i) => { i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v)); });
   ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.lineTo(px(closes.length - 1), h); ctx.lineTo(px(0), h); ctx.closePath();
-  const g = ctx.createLinearGradient(0, 0, color + "2e", color + "00");
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, color + "2e"); g.addColorStop(1, color + "00");
   ctx.fillStyle = g; ctx.fill();
 }
 
