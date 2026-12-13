@@ -555,27 +555,39 @@ async function runScan(isAuto) {
   try {
     // 阶段 1：涨停池聚合
     const dates = lastNDates(POOL_DAYS);
-    const candMap = new Map();
+    const poolResp = [];
     let ztDone = 0;
     await Promise.all(dates.map(async (dt) => {
       try {
         const d = await getJSON(ZT_URL(dt));
-        const actualDt = String((d.data && d.data.qdate) || dt); // 接口回退到最近交易日时以实际日期为准
-        for (const p of (d.data && d.data.pool) || []) {
-          if (!p.c || !p.n) continue;
-          const ex = candMap.get(p.c);
-          if (!ex) candMap.set(p.c, { code: p.c, m: p.m, name: p.n, lbc: p.lbc || 1, lastZT: actualDt, ztPrice: (p.p || 0) / 1000 });
-          else {
-            if (actualDt > ex.lastZT) { ex.lastZT = actualDt; ex.name = p.n; ex.m = p.m; ex.ztPrice = (p.p || 0) / 1000; }
-            ex.lbc = Math.max(ex.lbc, p.lbc || 1);
-          }
-        }
+        const pool = ((d.data && d.data.pool) || []).filter((p) => p.c && p.n);
+        // 非交易日请求会回退到最近交易日，同一实际交易日返回内容一致，用内容指纹分组
+        const hash = pool.length + ":" + pool.map((p) => p.c + "." + p.p).join(",");
+        poolResp.push({ dt, pool, hash });
       } catch (e) { /* 非交易日或网络异常，跳过 */ }
       ztDone++;
       setProgress(`正在汇总涨停池（近 10 个交易日）…`, ztDone, dates.length, 0);
     }));
 
     if (cancelFlag) return finish();
+    // 每组取最早请求日期作为实际交易日（周末/节假日请求回退到的正是该交易日）
+    const dayMap = new Map();
+    for (const r of poolResp) {
+      const prev = dayMap.get(r.hash);
+      if (!prev || r.dt < prev) dayMap.set(r.hash, r.dt);
+    }
+    const candMap = new Map();
+    for (const r of poolResp) {
+      const ad = dayMap.get(r.hash);
+      for (const p of r.pool) {
+        const ex = candMap.get(p.c);
+        if (!ex) candMap.set(p.c, { code: p.c, m: p.m, name: p.n, lbc: p.lbc || 1, lastZT: ad, ztPrice: (p.p || 0) / 1000 });
+        else {
+          if (ad > ex.lastZT) { ex.lastZT = ad; ex.name = p.n; ex.m = p.m; ex.ztPrice = (p.p || 0) / 1000; }
+          ex.lbc = Math.max(ex.lbc, p.lbc || 1);
+        }
+      }
+    }
     const candidates = [...candMap.values()];
     $("stCand").textContent = candidates.length;
     if (candidates.length === 0) {
