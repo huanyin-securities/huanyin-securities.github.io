@@ -168,7 +168,7 @@
   <div class="bar">
     <span class="logo"><span class="dot">◉</span> Huan Yin Securities</span>
     <span id="mkt" class="badge"><span class="pd"></span><span id="mktTxt">检测中</span></span>
-    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 30分放量后走强 × 放量后缩量</span>
+    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 30分放量后走强 × 连放后连缩</span>
     <span class="clock mono" id="clock"></span>
   </div>
 </header>
@@ -213,7 +213,7 @@
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>③</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>④</b> 近 2 个交易日内出现过 30 分钟放量 K 线（成交量 ≥ 前一根 30 分钟 K 线 × 阈值），且当前股价已高于该放量 K 线的收盘价；<b>⑤</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑥</b> 以最近一个涨停日为起点，之后的交易日出现阶段性放量（当日成交量 ≥ 前 5 个交易日均量 × 1.5），且放量日之后的交易日出现缩量（成交量 ≤ 放量日 × 0.8），即「涨停 → 放量 → 缩量」量价序列。<br>结果排序：按市场热度（东方财富人气榜 TOP100，排名越靠前热度越高）从高到低排列，未上榜个股按局部放量倍数排序。
+    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>③</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>④</b> 近 2 个交易日内出现过 30 分钟放量 K 线（成交量 ≥ 前一根 30 分钟 K 线 × 阈值），且当前股价已高于该放量 K 线的收盘价；<b>⑤</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑥</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列。<br>结果排序：按市场热度（东方财富人气榜 TOP100，排名越靠前热度越高）从高到低排列，未上榜个股按局部放量倍数排序。
   </div>
 
   <footer>
@@ -596,7 +596,7 @@ async function runScan(isAuto) {
       return finish();
     }
 
-    // 阶段 2：5日线趋势 + 均线多头 + 量价序列（涨停→放量→缩量）+ 30分钟局部放量（并发 5）
+    // 阶段 2：5日线趋势 + 均线多头 + 量价序列（涨停→连续放量→连续缩量）+ 30分钟局部放量（并发 5）
     const results = [];
     const queue = [...candidates];
     let done = 0, hits = 0;
@@ -614,24 +614,31 @@ async function runScan(isAuto) {
             const ma10 = avg(closes.slice(-10));
             const ma20 = avg(closes.slice(-20));
             const bull = ma5 > ma10 && ma10 > ma20;
-            // 条件⑥：涨停日 → 之后阶段性放量（量 ≥ 前5日均量 × 1.5）→ 之后缩量（量 ≤ 放量日 × 0.8）
+            // 条件⑥：涨停后所有交易日连续放量（逐日增量，峰值 ≥ 前5日均量 × 1.5），随后所有交易日连续缩量（逐日减量）
             const volAt = (i) => Number(rows[i][5]) || 0;
             const ztIdx = rows.findIndex((r) => String(r[0]).replaceAll("-", "") === c.lastZT);
-            let seqOk = false, surgeDate = "", shrinkDate = "";
+            let seqOk = false, surgeDate = "", shrinkDate = "", surgeCnt = 0, shrinkCnt = 0;
             if (ztIdx >= 0 && ztIdx < rows.length - 2) {
-              for (let i = ztIdx + 1; i < rows.length && !seqOk; i++) {
-                if (i < 5) continue;
-                const v = volAt(i);
+              let i = ztIdx + 1;
+              // 放量阶段：从涨停次日开始，每一天量都大于前一天（至少 1 天）
+              while (i < rows.length && volAt(i) > volAt(i - 1)) i++;
+              const surgeEnd = i - 1; // 放量峰值日
+              if (surgeEnd >= ztIdx + 1 && surgeEnd < rows.length - 1 && surgeEnd >= 5) {
                 let s = 0;
-                for (let j = i - 5; j < i; j++) s += volAt(j);
-                if (s > 0 && v >= (s / 5) * 1.5) {
-                  for (let k = i + 1; k < rows.length; k++) {
-                    if (volAt(k) <= v * 0.8) {
-                      seqOk = true;
-                      surgeDate = String(rows[i][0]).slice(5, 10);
-                      shrinkDate = String(rows[k][0]).slice(5, 10);
-                      break;
-                    }
+                for (let j = surgeEnd - 5; j < surgeEnd; j++) s += volAt(j);
+                // 峰值日须达到阶段性放量标准，之后每一天量都小于前一天（至少 1 天缩量）
+                if (s > 0 && volAt(surgeEnd) >= (s / 5) * 1.5) {
+                  let k = surgeEnd + 1, shrinkAll = true;
+                  while (k < rows.length) {
+                    if (!(volAt(k) < volAt(k - 1))) { shrinkAll = false; break; }
+                    k++;
+                  }
+                  if (shrinkAll) {
+                    seqOk = true;
+                    surgeCnt = surgeEnd - ztIdx;
+                    shrinkCnt = rows.length - 1 - surgeEnd;
+                    surgeDate = String(rows[ztIdx + 1][0]).slice(5, 10);
+                    shrinkDate = String(rows[surgeEnd + 1][0]).slice(5, 10);
                   }
                 }
               }
@@ -658,7 +665,7 @@ async function runScan(isAuto) {
                     price: last, pct: prevClose ? ((last - prevClose) / prevClose) * 100 : null,
                     ma5, ma10, ma20, volRatio: spikeRatio,
                     latest30: spikeClose > 0 ? ((cur30 - spikeClose) / spikeClose) * 100 : 0,
-                    ztPrice: c.ztPrice, surgeDate, shrinkDate,
+                    ztPrice: c.ztPrice, surgeDate, shrinkDate, surgeCnt, shrinkCnt,
                   });
                 }
               }
@@ -719,7 +726,7 @@ function renderResults(list, totalCand, secs, rankOk = false) {
       <td><span class="nm">${esc(r.name)}</span>${r.lbc >= 2 ? `<span class="lb">${r.lbc} 连板</span>` : ""}<br><span class="cd mono">${r.code}</span></td>
       <td><span class="mono ${cls(r.pct)}">${r.price.toFixed(2)}</span><br><span class="sub mono ${cls(r.pct)}">${sgn(r.pct)}%</span></td>
       <td>${r.rk ? `<span class="hot">🔥 ${r.rk}</span><br><span class="sub" style="color:#71717a">人气排名</span>` : `<span class="sub" style="color:#52525b">${rankOk ? "未上榜" : "--"}</span>`}</td>
-      <td class="mono" style="color:#d4d4d8">${fmtZT(r.lastZT)}<br><span class="sub mono" style="color:#71717a">板价 ${r.ztPrice.toFixed(2)}</span><br><span class="sub mono" style="color:#34d399">${r.surgeDate}放 → ${r.shrinkDate}缩</span></td>
+      <td class="mono" style="color:#d4d4d8">${fmtZT(r.lastZT)}<br><span class="sub mono" style="color:#71717a">板价 ${r.ztPrice.toFixed(2)}</span><br><span class="sub mono" style="color:#34d399">${r.surgeDate}放${r.surgeCnt}天 → ${r.shrinkDate}缩${r.shrinkCnt}天</span></td>
       <td><span class="trend-tag">均线多头</span><br><span class="sub mono" style="color:#71717a">M5 ${r.ma5.toFixed(2)} · M10 ${r.ma10.toFixed(2)} · M20 ${r.ma20.toFixed(2)}</span></td>
       <td><span class="vol mono">${r.volRatio.toFixed(2)}×</span><br><span class="sub mono ${cls(r.latest30)}">放量后${sgn(r.latest30)}%</span></td>
       <td><a class="q" href="https://gu.qq.com/${tx}" target="_blank" rel="noopener">行情 ↗</a></td>
