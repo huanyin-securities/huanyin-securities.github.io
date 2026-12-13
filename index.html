@@ -223,7 +223,7 @@
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日，缩量阶段持续至最新交易日；放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量」。<br><b>状态说明：</b><span style="color:#34d399">启动确认</span>：在满足五项条件的基础上，最新日 K 收盘价高于此前缩量阶段最高价（不含最新日），且最新成交量 ≥ 前一交易日成交量 × 1.2；<span style="color:#fbbf24">继续观察</span>：满足五项条件，但尚未同时出现放量与平台突破；<span style="color:#fb7185">暂时失效</span>：具有 10 日涨停和阶段量价结构，但均线不再多头、收盘未站上 5 日线或未突破最近涨停价，单独列示且不计入五项命中。状态仅用于提示，不构成买卖建议。<br>结果排序：① 资金介入度：当日主力净流入额从大到小（同时显示主力净占比）；② 市场信息贴合度：仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分，分数从高到低；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，利好加分、利空减分，鼠标悬停可查看主要计分标题；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
+    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日，缩量阶段持续至最新交易日；放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量」。<br><b>状态说明：</b><span style="color:#34d399">启动确认</span>：在满足五项条件的基础上，最新日 K 收盘价高于此前缩量阶段最高价（不含最新日），且最新成交量 ≥ 前一交易日成交量 × 1.2；<span style="color:#fbbf24">继续观察</span>：满足五项条件，但尚未同时出现放量与平台突破；<span style="color:#fb7185">暂时失效</span>：具有 10 日涨停和阶段量价结构，但均线不再多头、收盘未站上 5 日线或未突破最近涨停价，单独列示且不计入五项命中。状态仅用于提示，不构成买卖建议。<br>结果排序：① 资金介入度：优先使用东财当日主力净流入额，接口异常时用新浪最近资金交易日的净流入额补充（两者口径不同，鼠标悬停可查看来源与日期），按金额从大到小并显示净占比；② 市场信息贴合度：仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分，分数从高到低；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，利好加分、利空减分，鼠标悬停可查看主要计分标题；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
   </div>
 
   <footer>
@@ -654,6 +654,20 @@ const fmtMoney = (v) => {
     : a.toFixed(0));
 };
 
+// 新浪该资金接口不允许跨域 fetch，使用其公开 JSONP 形式在浏览器内读取。
+function fetchSinaStockFlow(tx) {
+  return new Promise((resolve, reject) => {
+    const name = "__sinaStock" + Date.now() + Math.random().toString(36).slice(2);
+    const script = document.createElement("script");
+    const cleanup = () => { clearTimeout(timer); script.remove(); delete window[name]; };
+    const timer = setTimeout(() => { cleanup(); reject(new Error("新浪个股资金超时")); }, 15000);
+    window[name] = (rows) => { cleanup(); resolve(Array.isArray(rows) ? (rows[0] || null) : null); };
+    script.onerror = () => { cleanup(); reject(new Error("新浪个股资金请求失败")); };
+    script.src = `https://vip.stock.finance.sina.com.cn/quotes_service/api/jsonp_v2.php/${name}/MoneyFlow.ssl_qsfx_zjlrqs?page=1&num=1&sort=opendate&asc=0&daima=${tx}`;
+    document.head.appendChild(script);
+  });
+}
+
 // 资金介入度：东财当日主力净流入额 f62、主力净占比 f184；f100 用于行业信息匹配
 async function fetchCapitalMap(list) {
   const map = new Map();
@@ -670,7 +684,7 @@ async function fetchCapitalMap(list) {
       }
     } catch (e) {}
   }
-  // 批量资金接口失效时，逐只读取东财资金日线的最新一行，单位仍为元、净占比仍为%。
+  // 批量资金接口失效时，先读取东财资金日线的最新一行，单位为元、净占比为%。
   const queue = list.filter((r) => !map.has(r.code));
   await Promise.all(Array.from({ length: Math.min(3, queue.length) }, async () => {
     while (queue.length) {
@@ -683,7 +697,24 @@ async function fetchCapitalMap(list) {
         const values = line.split(",");
         const fundAmount = finiteNum(values[1]), fundRatio = finiteNum(values[6]);
         if (fundAmount == null) throw new Error("资金历史字段异常");
-        map.set(r.code, { fundAmount, fundRatio, industry: "" });
+        map.set(r.code, { fundAmount, fundRatio, industry: "", fundSource: "东财主力净流入 · 历史备用" });
+      } catch (e) {}
+    }
+  }));
+  // 东财历史接口也失效时，以新浪最近一个资金交易日的净流入额补充；口径不同必须标明。
+  const sinaQueue = list.filter((r) => !map.has(r.code));
+  await Promise.all(Array.from({ length: Math.min(3, sinaQueue.length) }, async () => {
+    while (sinaQueue.length) {
+      const r = sinaQueue.shift();
+      try {
+        const row = await fetchSinaStockFlow(txCode(r));
+        const fundAmount = finiteNum(row && row.netamount);
+        const ratio = finiteNum(row && row.ratioamount);
+        if (!row || !/^\d{4}-\d{2}-\d{2}$/.test(row.opendate || "") || fundAmount == null) throw new Error("新浪资金历史为空");
+        map.set(r.code, {
+          fundAmount, fundRatio: ratio == null ? null : ratio * 100, industry: "",
+          fundSource: `新浪净流入 · ${row.opendate} · 与东财口径不同`,
+        });
       } catch (e) {}
     }
   }));
@@ -1018,6 +1049,7 @@ async function runScan(isAuto) {
       const fund = capitalMap.get(r.code);
       r.fundAmount = fund ? fund.fundAmount : null;
       r.fundRatio = fund ? fund.fundRatio : null;
+      r.fundSource = fund && fund.fundSource ? fund.fundSource : "东财主力净流入";
       r.industry = fund ? fund.industry : "";
     }
     const newsQueue = [...results];
@@ -1089,7 +1121,7 @@ function renderResults(list, totalCand, secs, rankOk = false, invalidList = []) 
       <td><span class="nm">${esc(r.name)}</span>${r.lbc >= 2 ? `<span class="lb">${r.lbc} 连板</span>` : ""}<br><span class="cd mono">${r.code}</span></td>
       <td><span class="signal ${r.signal}">${r.signalLabel}</span><br><span class="sub" style="color:#a1a1aa" title="${esc(r.signalDetail)}">${esc(r.signalDetail)}</span></td>
       <td><span class="mono ${cls(r.pct)}">${r.price.toFixed(2)}</span><br><span class="sub mono ${cls(r.pct)}">${sgn(r.pct)}%</span></td>
-      <td><span class="mono ${cls(r.fundAmount)}" style="font-weight:700">${fmtMoney(r.fundAmount)}</span><br><span class="sub mono" style="color:#71717a">${r.fundAmount == null ? "资金暂缺" : `净比 ${sgn(r.fundRatio)}%`}</span></td>
+      <td title="${esc(r.fundAmount == null ? "资金数据暂缺" : r.fundSource)}"><span class="mono ${cls(r.fundAmount)}" style="font-weight:700">${fmtMoney(r.fundAmount)}</span><br><span class="sub mono" style="color:#71717a">${r.fundAmount == null ? "资金暂缺" : `净比 ${sgn(r.fundRatio)}%`}</span></td>
       <td title="${esc(`${r.industry ? "所属行业：" + r.industry + "\n" : ""}${infoDetail}`)}"><span class="mono" style="color:${infoColor};font-weight:700">${r.infoScore == null ? "--" : `${r.infoScore > 0 ? "+" : ""}${r.infoScore} 分`}</span><br><span class="sub" style="color:#71717a">${r.infoScore == null ? "信息暂缺" : `政策 ${r.policyCount} · 行业 ${r.industryCount}`}</span></td>
       <td>${r.rk ? `<span class="hot">🔥 ${r.rk}</span><br><span class="sub" style="color:#71717a">人气排名</span>` : `<span class="sub" style="color:#52525b">${rankOk ? "未上榜" : "--"}</span>`}</td>
       <td class="mono" style="color:#d4d4d8">${fmtZT(r.lastZT)}<br><span class="sub mono" style="color:#71717a">板价 ${r.ztPrice.toFixed(2)}</span><br><span class="sub mono" style="color:#34d399">${r.surgeDate}放${r.surgeCnt}天 → ${r.shrinkDate}缩${r.shrinkCnt}天</span><br><span class="sub mono" style="color:#a1a1aa" title="放量均量 ÷ 涨停前5日均量；缩量均量 ÷ 放量均量">放大 ${r.surgeRatio.toFixed(2)}× · 缩至 ${Math.round(r.shrinkRatio * 100)}%</span></td>
