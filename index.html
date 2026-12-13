@@ -227,7 +227,7 @@
   </div>
 
   <footer>
-    行情数据来自东方财富 / 腾讯公开接口，仅供参考，不构成投资建议。股市有风险，投资需谨慎。
+    行情数据来自东方财富 / 腾讯 / 新浪公开接口，仅供参考，不构成投资建议。股市有风险，投资需谨慎。
   </footer>
 </div>
 
@@ -282,14 +282,31 @@ let running = false, cancelFlag = false, autoTimer = null, lastHitKeys = new Set
 
 /* ---------- 工具 ---------- */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 东财行情、板块和资金接口共用三个节点；主节点失败时自动切换，查询参数保持原样。
+const EM_ORIGINS = [
+  "https://push2delay.eastmoney.com",
+  "https://push2.eastmoney.com",
+  "https://82.push2.eastmoney.com",
+];
+function marketRequestUrls(url) {
+  const origin = EM_ORIGINS.find((x) => url.startsWith(x + "/"));
+  if (!origin) return [url];
+  const suffix = url.slice(origin.length);
+  return [url, ...EM_ORIGINS.filter((x) => x !== origin).map((x) => x + suffix)];
+}
 async function getJSON(url, retries = 1) {
+  const urls = marketRequestUrls(url);
+  const attempts = urls.length > 1 ? urls.length : retries + 1;
   let lastErr;
-  for (let i = 0; i <= retries; i++) {
+  for (let i = 0; i < attempts; i++) {
+    const requestUrl = urls.length > 1 ? urls[i] : url;
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      const r = await fetch(requestUrl, { signal: AbortSignal.timeout(15000) });
       if (!r.ok) throw new Error("HTTP " + r.status);
-      return await r.json();
-    } catch (e) { lastErr = e; if (i < retries) await sleep(600 * (i + 1)); }
+      const data = await r.json();
+      if (data == null || (data.rc != null && data.rc !== 0)) throw new Error("行情接口返回异常");
+      return data;
+    } catch (e) { lastErr = e; if (i < attempts - 1) await sleep(600 * (i + 1)); }
   }
   throw lastErr;
 }
@@ -384,6 +401,17 @@ async function loadMarket() {
     const d = await getJSON(IDX_QUOTE_URL);
     for (const it of (d.data && d.data.diff) || []) qmap[it.f12] = it;
   } catch (e) {}
+  // 批量快照异常时，用单只指数接口补齐最新价与涨跌幅。
+  await Promise.all(IDX_LIST.map(async (x) => {
+    if (qmap[x.tx.slice(2)]) return;
+    try {
+      const d = await getJSON(`https://push2delay.eastmoney.com/api/qt/stock/get?secid=${x.secid}&fields=f12,f43,f60,f170&fltt=2&invt=2`);
+      if (d.data) qmap[x.tx.slice(2)] = {
+        f12: d.data.f12, f2: d.data.f43, f3: d.data.f170,
+        f4: Number(d.data.f43) - Number(d.data.f60),
+      };
+    } catch (e) {}
+  }));
   // 2) 指数近 40 日 K 线（腾讯），渲染图示卡片
   const row = $("idxRow");
   if (!row.children.length) {
@@ -423,9 +451,17 @@ async function loadMarket() {
   }));
   // 3) 全市场涨跌家数（上证 + 深证综指）+ 涨跌停家数
   const sh = qmap["000001"], sz = qmap["399106"];
-  const up = (sh && sh.f104 ? sh.f104 : 0) + (sz && sz.f104 ? sz.f104 : 0);
-  const dn = (sh && sh.f105 ? sh.f105 : 0) + (sz && sz.f105 ? sz.f105 : 0);
-  const flat = (sh && sh.f106 ? sh.f106 : 0) + (sz && sz.f106 ? sz.f106 : 0);
+  let up = (sh && sh.f104 ? sh.f104 : 0) + (sz && sz.f104 ? sz.f104 : 0);
+  let dn = (sh && sh.f105 ? sh.f105 : 0) + (sz && sz.f105 ? sz.f105 : 0);
+  let flat = (sh && sh.f106 ? sh.f106 : 0) + (sz && sz.f106 ? sz.f106 : 0);
+  let breadthSource = "东财 · 沪深两市";
+  if (!(up + dn + flat)) {
+    try {
+      const b = await fetchSinaBreadth();
+      ({ up, dn, flat } = b);
+      breadthSource = "新浪备用 · 沪深北A股 · 缓存5分钟";
+    } catch (e) {}
+  }
   let zt = null, dtn = null, qdate = "";
   const today = lastNDates(1)[0];
   try {
@@ -458,6 +494,7 @@ async function loadMarket() {
         <span>涨停 <b class="up mono">${zt ?? "--"}</b> 家</span>
         <span>跌停 <b class="dn mono">${dtn ?? "--"}</b> 家</span>
         <span>数据日期 <b class="mono">${qdate ? qdate.slice(0, 4) + "-" + qdate.slice(4, 6) + "-" + qdate.slice(6, 8) : "--"}</b></span>
+        <span>${breadthSource}</span>
       </div>`;
   }
   $("mktTime").textContent = "更新于 " + new Date().toLocaleTimeString("zh-CN") + " · 每 30 秒自动刷新";
@@ -470,20 +507,77 @@ const fmtAmt = (v) => (v == null || isNaN(v) ? "--"
   : v >= 1e4 ? (v / 1e4).toFixed(1) + "万"
   : Number(v).toFixed(0));
 
+// 东财批量快照全部失效时才启用新浪全市场统计；缓存5分钟，避免分页请求过于频繁。
+let sinaBreadthCache = null;
+async function fetchSinaBreadth() {
+  if (sinaBreadthCache && Date.now() - sinaBreadthCache.time < 5 * 60 * 1000) return sinaBreadthCache;
+  const base = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.";
+  const total = Number(await getJSON(base + "getHQNodeStockCount?callback=cb&node=hs_a"));
+  if (!Number.isInteger(total) || total < 1 || total > 10000) throw new Error("全市场数量异常");
+  const pages = Math.ceil(total / 100);
+  let up = 0, dn = 0, flat = 0, count = 0;
+  for (let page = 1; page <= pages; page++) {
+    const rows = await getJSON(base + `getHQNodeData?callback=cb&page=${page}&num=100&sort=symbol&asc=1&node=hs_a`);
+    if (!Array.isArray(rows) || !rows.length) throw new Error("全市场分页不完整");
+    for (const r of rows) {
+      const pct = Number(r.changepercent);
+      if (pct > 0) up++;
+      else if (pct < 0) dn++;
+      else flat++;
+    }
+    count += rows.length;
+    if (page < pages) await sleep(80);
+  }
+  if (count !== total || up + dn + flat !== total) throw new Error("全市场统计不完整");
+  sinaBreadthCache = { up, dn, flat, count, time: Date.now() };
+  return sinaBreadthCache;
+}
+const QQ_SECTOR_URL = "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/mktHs/rank?l=15&p=1&t=02/averatio&ordertype=0";
+async function fetchQQSectors() {
+  const d = await getJSON(QQ_SECTOR_URL);
+  if (d.code !== 0 || !Array.isArray(d.data)) throw new Error("腾讯板块榜异常");
+  return d.data.filter((x) => x.bd_name && !x.bd_name.startsWith("昨日")).slice(0, 15).map((x) => ({
+    f14: x.bd_name, f3: finiteNum(x.bd_zdf), f128: x.nzg_name || "", f104: null, f105: null,
+  }));
+}
+
+function fetchSinaFlowRank() {
+  return new Promise((resolve, reject) => {
+    const name = "__sinaFlow" + Date.now();
+    const script = document.createElement("script");
+    const cleanup = () => { clearTimeout(timer); script.remove(); delete window[name]; };
+    const timer = setTimeout(() => { cleanup(); reject(new Error("新浪资金榜超时")); }, 15000);
+    window[name] = (rows) => {
+      if (!Array.isArray(rows)) { cleanup(); reject(new Error("新浪资金榜格式异常")); return; }
+      const list = rows.slice(0, 15).map((x) => ({
+        f14: x.name, f62: finiteNum(x.netamount),
+        f3: finiteNum(x.avg_changeratio) == null ? null : Number(x.avg_changeratio) * 100,
+      })).filter((x) => x.f14 && x.f62 != null);
+      cleanup(); resolve(list);
+    };
+    script.onerror = () => { cleanup(); reject(new Error("新浪资金榜请求失败")); };
+    script.src = `https://vip.stock.finance.sina.com.cn/quotes_service/api/jsonp_v2.php/${name}/MoneyFlow.ssl_bkzj_bk?page=1&num=20&sort=netamount&asc=0&fenlei=0`;
+    document.head.appendChild(script);
+  });
+}
+
 async function loadFlows() {
-  let list = [];
+  let list = [], source = "东财概念";
   try {
     const d = await getJSON(FLOW_URL);
     list = ((d.data && d.data.diff) || []).filter((x) => x.f14 && !x.f14.startsWith("昨日")).slice(0, 15);
   } catch (e) {}
+  if (!list.length) {
+    try { list = await fetchSinaFlowRank(); source = "新浪行业备用"; } catch (e) {}
+  }
   const box = $("flowBox");
   if (!list.length) {
     box.innerHTML = `<div class="sec-title">💰 板块资金净流入</div>
-      <div style="font-size:12px;color:#71717a">资金流数据暂不可用（东财接口异常）</div>`;
+      <div style="font-size:12px;color:#71717a">资金流数据暂不可用（东财与新浪接口均异常）</div>`;
     return;
   }
   const maxAbs = Math.max(...list.map((x) => Math.abs(Number(x.f62) || 0)), 1);
-  box.innerHTML = `<div class="sec-title">💰 板块资金净流入 TOP ${list.length}</div>` +
+  box.innerHTML = `<div class="sec-title">💰 板块资金净流入 TOP ${list.length} · ${source}</div>` +
     list.map((x, i) => {
       const amt = Number(x.f62) || 0;
       const pct = Number(x.f3) || 0;
@@ -498,19 +592,22 @@ async function loadFlows() {
 }
 
 async function loadSectors() {
-  let list = [];
+  let list = [], source = "东财";
   try {
     const d = await getJSON(SECTOR_URL);
     list = ((d.data && d.data.diff) || []).filter((x) => x.f14 && !x.f14.startsWith("昨日")).slice(0, 15);
   } catch (e) {}
+  if (!list.length) {
+    try { list = await fetchQQSectors(); source = "腾讯备用"; } catch (e) {}
+  }
   const box = $("sectorBox");
   if (!list.length) {
     box.innerHTML = `<div class="sec-title">🔥 热点概念板块</div>
-      <div style="font-size:12px;color:#71717a">板块数据暂不可用（东财接口异常）</div>`;
+      <div style="font-size:12px;color:#71717a">板块数据暂不可用（东财与腾讯接口均异常）</div>`;
     return;
   }
   const maxPct = Math.max(...list.map((x) => Math.abs(Number(x.f3) || 0)), 0.01);
-  box.innerHTML = `<div class="sec-title">🔥 热点概念板块 TOP ${list.length}</div>` +
+  box.innerHTML = `<div class="sec-title">🔥 热点概念板块 TOP ${list.length} · ${source}</div>` +
     list.map((x, i) => {
       const pct = Number(x.f3) || 0;
       const up = x.f104 != null ? x.f104 : "--", dn = x.f105 != null ? x.f105 : "--";
@@ -563,14 +660,33 @@ async function fetchCapitalMap(list) {
   for (let i = 0; i < list.length; i += 50) {
     const secids = list.slice(i, i + 50).map((r) => `${r.m === 1 ? "1" : "0"}.${r.code}`).join(",");
     if (!secids) continue;
-    const d = await getJSON(FUND_URL(secids));
-    for (const it of (d.data && d.data.diff) || []) {
-      map.set(it.f12, {
-        fundAmount: finiteNum(it.f62), fundRatio: finiteNum(it.f184),
-        industry: String(it.f100 || "").replace(/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+$/g, ""),
-      });
-    }
+    try {
+      const d = await getJSON(FUND_URL(secids));
+      for (const it of (d.data && d.data.diff) || []) {
+        map.set(it.f12, {
+          fundAmount: finiteNum(it.f62), fundRatio: finiteNum(it.f184),
+          industry: String(it.f100 || "").replace(/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+$/g, ""),
+        });
+      }
+    } catch (e) {}
   }
+  // 批量资金接口失效时，逐只读取东财资金日线的最新一行，单位仍为元、净占比仍为%。
+  const queue = list.filter((r) => !map.has(r.code));
+  await Promise.all(Array.from({ length: Math.min(3, queue.length) }, async () => {
+    while (queue.length) {
+      const r = queue.shift();
+      try {
+        const secid = `${r.m === 1 ? "1" : "0"}.${r.code}`;
+        const d = await getJSON(`https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get?secid=${secid}&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61&klt=101&lmt=1`);
+        const line = d.data && d.data.klines && d.data.klines[d.data.klines.length - 1];
+        if (!line) throw new Error("资金历史为空");
+        const values = line.split(",");
+        const fundAmount = finiteNum(values[1]), fundRatio = finiteNum(values[6]);
+        if (fundAmount == null) throw new Error("资金历史字段异常");
+        map.set(r.code, { fundAmount, fundRatio, industry: "" });
+      } catch (e) {}
+    }
+  }));
   return map;
 }
 
