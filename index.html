@@ -212,7 +212,7 @@
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列。<br>结果排序：① 资金介入度：当日主力净流入额从大到小（同时显示主力净占比）；② 市场信息贴合度：仅分析近 7 天政策、产业和行业相关公开资讯标题，按个股与行业关联程度及利好、利空方向进行规则评分，分数从高到低；资金流向、龙虎榜等纯交易资讯不计入，利好加分、利空减分，鼠标悬停可查看主要计分标题；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
+    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列。<br>结果排序：① 资金介入度：当日主力净流入额从大到小（同时显示主力净占比）；② 市场信息贴合度：仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分，分数从高到低；资金流向、龙虎榜、均线与盘面快评等纯交易资讯不计入，利好加分、利空减分，鼠标悬停可查看主要计分标题；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
   </div>
 
   <footer>
@@ -563,28 +563,65 @@ async function fetchCapitalMap(list) {
   return map;
 }
 
-// 政策/行业信息贴合度：仅根据公开资讯标题做可解释的规则评分，不使用资讯总数代替利好度
-const POLICY_RE = /(政策|国务院|中共中央|发改委|工信部|财政部|央行|证监会|商务部|科技部|住建部|交通运输部|国家能源局|国家数据局|国家税务总局|海关总署|省政府|市政府|部委|规划|指导意见|实施方案|工作方案|条例|试点|批复|补贴|补助|减税|免税|降费|降准|降息|专项资金|政府采购|放宽|放开|开放融合)/;
+// 政策/行业信息贴合度：根据公开资讯标题与摘要做可解释的规则评分，不使用资讯总数代替利好度
+const POLICY_RE = /(政策|国务院|中共中央|发改委|工信部|财政部|央行|证监会|商务部|科技部|住建部|交通运输部|国家能源局|国家数据局|国家税务总局|海关总署|省政府|市政府|部委|规划|指导意见|实施方案|工作方案|行动计划|条例|试点|批复|补贴|补助|减税|免税|降费|降准|降息|专项资金|政府采购|放宽|放开|开放融合|印发)/;
+const POLICY_STRONG_RE = /(国务院|中共中央|发改委|工信部|财政部|央行|证监会|商务部|科技部|住建部|交通运输部|国家能源局|国家数据局|国家税务总局|海关总署|省政府|市政府|部委|规划|指导意见|实施方案|工作方案|行动计划|条例|试点|批复|补贴|补助|减税|免税|降费|降准|降息|专项资金|政府采购|放宽|放开|开放融合|印发)/;
 const INDUSTRY_RE = /(行业|产业|板块|概念|产业链|供应链|需求|订单|中标|涨价|产能|产量|销量|出口|进口|景气|技术|突破|量产|新品|装机|招标|采购|库存|复苏|市场)/;
-const TRADE_RE = /(主力资金|资金流向|龙虎榜|融资客|两融|涨停|跌停|股价|异动|收评|午评|复盘|净买入|净卖出|净流入|净流出|封单|营业部|筹码|股东户数|逆市|短线拉升|尾盘|特大单|大宗交易|减持|增持)/;
-const POSITIVE_RE = /(利好|支持|鼓励|促进|加快|推动|放宽|放开|开放|获批|批准|批复|补贴|补助|减税|免税|降费|降准|降息|增长|提升|扩大|扩容|突破|中标|签约|订单|涨价|供不应求|复苏|景气|创新高|倍增|新增|落地|启动|试点|示范|采购|招标|投产|达产|量产|新动力|红利|机遇|受益|提振|回暖|向好|改善|扭亏|减亏)/g;
-const NEGATIVE_RE = /(利空|处罚|立案|调查|警示|违规|亏损|下滑|下降|减少|收缩|裁员|停产|减产|退市|违约|召回|禁令|限制|收紧|加征关税|制裁|拖累|下跌|暴跌|疲弱|承压|事故)/g;
+const TRADE_RE = /(主力资金|资金流向|龙虎榜|融资客|两融|涨停|跌停|连板|[0-9]+天[0-9]+板|股价|异动|收评|午评|复盘|净买入|净卖出|净流入|净流出|封单|营业部|筹码|股东户数|逆市|短线拉升|尾盘|特大单|大宗交易|减持|增持|均线|年线|半年线|盘中播报|观市|快评|沪指|深成指|创业板指|科创50|A股三大|ETF|强势个股|市场情绪|热点快速轮动|短线情绪|市场普涨|市场延续震荡|集体拉升)/;
+const SUBSTANTIVE_RE = /(订单|大单|中标|签约|签订|投产|达产|量产|获批|技术突破|新品|销量|产量|出口|涨价|产能|规划|行动计划)/;
+const POSITIVE_RE = /(利好|支持|鼓励|促进|加快|推动|放宽|放开|开放|获批|批准|批复|补贴|补助|减税|免税|降费|降准|降息|增长|提升|扩大|扩容|突破|中标|签约|签订|订单|大单|涨价|供不应求|复苏|景气|创新高|倍增|新增|落地|启动|试点|示范|采购|招标|投产|达产|量产|新动力|红利|机遇|受益|提振|回暖|向好|改善|扭亏|减亏)/g;
+const NEGATIVE_RE = /(利空|处罚|立案|调查|警示|违规|亏损|下滑|下降|减少|收缩|裁员|停产|减产|退市|违约|召回|禁令|限制|收紧|加征关税|制裁|拖累|下跌|暴跌|疲弱|承压|事故|订单未至|订单不及预期|需求疲软|需求不足|无[^；;，,]{0,12}订单)/g;
+const INDUSTRY_TERMS = {
+  "光学光电子": ["光学", "光电子", "摄像头", "镜头", "显示面板", "面板", "消费电子"],
+  "IT服务": ["IT服务", "计算机", "软件", "信创", "网络安全", "网安", "数字经济", "人工智能", "AI", "金融科技"],
+  "汽车零部件": ["汽车零部件", "汽车", "新能源车", "智能汽车", "自动驾驶"],
+  "林业": ["林业", "林木", "木材", "森林"],
+  "通用设备": ["通用设备", "机械设备", "机器人", "减速器", "轴承", "机床"],
+  "电网设备": ["电网", "电力设备", "特高压", "智能电网", "变压器"],
+  "计算机设备": ["计算机设备", "网络安全", "网安", "信创", "量子", "金融科技", "数字货币"],
+  "自动化设备": ["自动化", "机器人", "工业母机", "智能制造"],
+  "互联网电商": ["电商", "跨境电商", "网络零售", "品牌"],
+  "环保设备": ["环保", "节能", "碳中和", "固废", "水处理"],
+  "航运港口": ["航运", "港口", "海运", "集运", "船舶"],
+  "燃气": ["燃气", "天然气", "LNG"],
+  "航空装备": ["航空", "大飞机", "军工", "无人机", "航天"],
+  "水泥": ["水泥", "建材", "基建"],
+  "专业工程": ["专业工程", "基建", "建筑", "光伏建筑"],
+  "医疗服务": ["医疗", "医药", "医院", "创新药"],
+  "化学制品": ["化工", "化学", "新材料"],
+  "其他电子": ["电子", "连接器", "半导体", "消费电子"],
+  "非白酒": ["鸡尾酒", "预调酒", "啤酒", "饮料", "低度酒"],
+  "通信设备": ["通信", "5G", "6G", "光模块", "量子", "卫星互联网"],
+  "照明设备": ["照明", "LED", "灯具"],
+  "软件开发": ["软件", "网络安全", "网安", "信创", "量子", "人工智能", "AI"],
+  "酒店餐饮": ["酒店", "旅游", "餐饮", "景区"],
+};
+const industryTerms = (industry) => [industry, ...(INDUSTRY_TERMS[industry] || [])].filter((x) => x && x.length >= 2);
+const anyTermHit = (text, terms) => terms.some((x) => text.includes(x));
 const matchCount = (title, re) => (title.match(re) || []).length;
 
-function classifyInfoTitle(rawTitle, name, industry) {
+function classifyInfoTitle(rawTitle, name, industry, rawContent = "") {
   const title = String(rawTitle || "").replace(/<[^>]+>/g, "");
-  const isPolicy = POLICY_RE.test(title);
-  const industryHit = !!industry && industry.length >= 2 && title.includes(industry);
-  const isIndustry = industryHit || INDUSTRY_RE.test(title);
-  // 纯行情、资金与龙虎榜消息不计入政策/行业利好度；政策消息不因含板块等词被误排除
-  if ((!isPolicy && !isIndustry) || (TRADE_RE.test(title) && !isPolicy)) return null;
+  const content = String(rawContent || "").replace(/<[^>]+>/g, "");
   const alias = String(name || "").replace(/(发展|股份|科技|集团|控股|国际|实业|有限公司|公司)$/g, "");
-  const nameHit = !!name && title.includes(name);
-  const aliasHit = alias.length >= 2 && title.includes(alias);
+  const nameIn = (text) => (!!name && text.includes(name)) || (alias.length >= 2 && text.includes(alias));
+  const titleNameHit = nameIn(title), contentNameHit = nameIn(content);
+  const terms = industryTerms(industry);
+  const titleIndustryHit = anyTermHit(title, terms), contentIndustryHit = anyTermHit(content, terms);
+  const isPolicy = POLICY_RE.test(title);
+  const isIndustry = titleIndustryHit || contentIndustryHit || INDUSTRY_RE.test(title);
+  const related = titleNameHit || titleIndustryHit || (contentNameHit && contentIndustryHit);
+  const strongPolicy = POLICY_STRONG_RE.test(title);
+  // 必须能贴合个股或所属行业；泛行情、均线与资金消息不计分，有实质政策或产业事件的除外
+  if ((!isPolicy && !isIndustry) || !related) return null;
+  if (TRADE_RE.test(title) && !strongPolicy && !SUBSTANTIVE_RE.test(title)) return null;
   const relevance = (isPolicy && isIndustry ? 5 : isPolicy ? 4 : 3)
-    + (nameHit ? 2 : aliasHit ? 1 : 0) + (industryHit ? 2 : 0);
-  const positive = matchCount(title, POSITIVE_RE);
-  const negative = matchCount(title, NEGATIVE_RE);
+    + (titleNameHit ? 2 : contentNameHit ? 1 : 0)
+    + (titleIndustryHit ? 2 : contentIndustryHit ? 1 : 0);
+  // ETF、指数和盘中价格波动不改变政策/行业本身的方向；销量、需求等实质下滑仍计利空
+  const sentimentTitle = title.replace(/(指数|ETF|股价|盘中|早盘|尾盘)[^，,。；;！!]{0,24}(下跌|下降|跌\s*\d+(?:\.\d+)?%?|承压)/g, "");
+  const positive = matchCount(sentimentTitle, POSITIVE_RE);
+  const negative = matchCount(sentimentTitle, NEGATIVE_RE);
   // 有明确利空词时保守减分；无明显方向的政策/行业消息只计入条数，不计利好分
   const direction = negative ? -1 : positive ? 1 : 0;
   const strength = Math.min(3, direction < 0 ? negative : positive);
@@ -622,7 +659,7 @@ async function fetchInfoFit(name, industry) {
       const t = parseDate(it.date);
       if (t) oldest = Math.min(oldest, t);
       if (!t || t < cutoff || t > Date.now() + 5 * 60 * 1000) continue;
-      const info = classifyInfoTitle(it.title, name, industry);
+      const info = classifyInfoTitle(it.title, name, industry, it.content);
       if (!info) continue;
       const urlKey = it.url || `${info.title}|${it.date}`;
       const titleKey = info.title.replace(/[\s【】\[\]（）()，,。.：:；;！!？?|丨_-]/g, "");
