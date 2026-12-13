@@ -168,7 +168,7 @@
   <div class="bar">
     <span class="logo"><span class="dot">◉</span> Huan Yin Securities</span>
     <span id="mkt" class="badge"><span class="pd"></span><span id="mktTxt">检测中</span></span>
-    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 阶段放量后缩量</span>
+    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 涨停后先放量再缩量</span>
     <span class="clock mono" id="clock"></span>
   </div>
 </header>
@@ -212,7 +212,7 @@
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日，缩量阶段持续至最新交易日；放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量」。<br>结果排序：① 资金介入度：当日主力净流入额从大到小（同时显示主力净占比）；② 市场信息贴合度：仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分，分数从高到低；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，利好加分、利空减分，鼠标悬停可查看主要计分标题；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
+    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 最近一个涨停日之后，出现过成交量大于前一交易日的日 K（放量）；随后最新一根日 K 的成交量小于前一交易日（缩量）。即「涨停 → 放量 → 缩量」，不额外限制放量倍数、缩量幅度或持续天数。<br>结果排序：① 资金介入度：当日主力净流入额从大到小（同时显示主力净占比）；② 市场信息贴合度：仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分，分数从高到低；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，利好加分、利空减分，鼠标悬停可查看主要计分标题；③ 市场人气：东方财富人气榜 TOP100，排名越靠前越优先。前一项相同再比较后一项，缺失数据排在后面；仍相同则按最近涨停日期倒序、代码升序排列。
   </div>
 
   <footer>
@@ -311,10 +311,8 @@ function beep() {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.connect(g); g.connect(ctx.destination);
       o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + s);
-      g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + s + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + s + d);
-      o.start(ctx.currentTime + s); o.stop(ctx.currentTime + s + d + 0.05);
+      o.type = "sine";
+      o.start(s); o.stop(s + d);
     };
     play(880, 0, 0.18); play(1174.66, 0.2, 0.28);
     setTimeout(() => ctx.close().catch(() => {}), 1200);
@@ -698,41 +696,33 @@ function setProgress(phase, done, total, hits) {
   $("stHits").textContent = hits;
 }
 
-// 条件⑤：按连续日 K 区间比较阶段均量，不要求单日成交量逐一递增或递减。
-// 放量、缩量阶段均至少 2 日；缩量阶段从放量阶段结束后持续至最新交易日。
-function detectVolumePhases(rows, ztIdx) {
+// 条件⑤：涨停后出现过放量日，且最新日 K 较前一交易日缩量。
+// 放量、缩量均与其各自的前一交易日比较，不额外限制倍数、幅度或持续天数。
+function detectVolumeSequence(rows, ztIdx) {
   const volAt = (i) => Number(rows[i] && rows[i][5]) || 0;
-  const avgRange = (start, end) => {
-    let sum = 0;
-    for (let i = start; i <= end; i++) sum += volAt(i);
-    return sum / (end - start + 1);
-  };
-  const surgeStart = ztIdx + 1, lastIdx = rows.length - 1;
-  if (ztIdx < 5 || surgeStart + 3 > lastIdx) return null;
-  for (let i = ztIdx - 5; i <= lastIdx; i++) if (volAt(i) <= 0) return null;
+  const lastIdx = rows.length - 1;
+  if (ztIdx < 0 || ztIdx + 2 > lastIdx) return null;
+  for (let i = ztIdx; i <= lastIdx; i++) if (volAt(i) <= 0) return null;
 
-  const baseAvg = avgRange(ztIdx - 5, ztIdx - 1); // 涨停前 5 日，不含涨停日
-  if (baseAvg <= 0) return null;
-  let best = null;
-  for (let surgeEnd = surgeStart + 1; surgeEnd <= lastIdx - 2; surgeEnd++) {
-    const surgeAvg = avgRange(surgeStart, surgeEnd);
-    const surgeRatio = surgeAvg / baseAvg;
-    if (surgeRatio < 1.5) continue;
-    const shrinkStart = surgeEnd + 1;
-    const shrinkAvg = avgRange(shrinkStart, lastIdx);
-    const shrinkRatio = shrinkAvg / surgeAvg;
-    if (shrinkRatio > 0.6) continue;
-    const candidate = {
-      surgeCnt: surgeEnd - surgeStart + 1,
-      shrinkCnt: lastIdx - shrinkStart + 1,
-      surgeDate: String(rows[surgeStart][0]).slice(5, 10),
-      shrinkDate: String(rows[shrinkStart][0]).slice(5, 10),
-      surgeAvg, shrinkAvg, surgeRatio, shrinkRatio,
-    };
-    if (!best || shrinkRatio < best.shrinkRatio ||
-        (shrinkRatio === best.shrinkRatio && surgeRatio > best.surgeRatio)) best = candidate;
+  // 最新一根日 K 必须缩量，避免把随后再次放量的股票误选进来。
+  const shrinkVol = volAt(lastIdx), beforeShrinkVol = volAt(lastIdx - 1);
+  if (!(shrinkVol < beforeShrinkVol)) return null;
+
+  // 找最新缩量日之前、涨停日之后最近的一次放量。
+  let surgeIdx = -1;
+  for (let i = lastIdx - 1; i > ztIdx; i--) {
+    if (volAt(i) > volAt(i - 1)) { surgeIdx = i; break; }
   }
-  return best;
+  if (surgeIdx < 0) return null;
+
+  return {
+    surgeDate: String(rows[surgeIdx][0]).slice(5, 10),
+    shrinkDate: String(rows[lastIdx][0]).slice(5, 10),
+    surgeVol: volAt(surgeIdx),
+    shrinkVol,
+    surgeRatio: volAt(surgeIdx) / volAt(surgeIdx - 1),
+    shrinkRatio: shrinkVol / beforeShrinkVol,
+  };
 }
 
 async function runScan(isAuto) {
@@ -814,10 +804,10 @@ async function runScan(isAuto) {
           // 条件④：最新价必须高于最近一个涨停日收盘价
           if (!(c.ztPrice > 0 && last > c.ztPrice)) continue;
 
-          // 条件⑤：涨停后按日 K 区间判断阶段放量、阶段缩量，不使用单根 K 线或逐日单调条件
+          // 条件⑤：涨停后出现过放量日，且最新日 K 较前一交易日缩量
           const ztIdx = rows.findIndex((r) => String(r[0]).replaceAll("-", "") === c.lastZT);
-          const volumePhase = detectVolumePhases(rows, ztIdx);
-          if (!volumePhase) continue;
+          const volumeSequence = detectVolumeSequence(rows, ztIdx);
+          if (!volumeSequence) continue;
 
           const prevClose = closes[closes.length - 2];
           hits++;
@@ -825,7 +815,7 @@ async function runScan(isAuto) {
             code: c.code, m: c.m, name: c.name, lbc: c.lbc, lastZT: c.lastZT,
             price: last, pct: prevClose ? ((last - prevClose) / prevClose) * 100 : null,
             ma5, ma10, ma20,
-            ztPrice: c.ztPrice, ...volumePhase,
+            ztPrice: c.ztPrice, ...volumeSequence,
           });
         } catch (e) { /* 单票异常跳过 */ } finally {
           done++;
@@ -916,7 +906,7 @@ function renderResults(list, totalCand, secs, rankOk = false) {
       <td><span class="mono ${cls(r.fundAmount)}" style="font-weight:700">${fmtMoney(r.fundAmount)}</span><br><span class="sub mono" style="color:#71717a">${r.fundAmount == null ? "资金暂缺" : `净比 ${sgn(r.fundRatio)}%`}</span></td>
       <td title="${esc(`${r.industry ? "所属行业：" + r.industry + "\n" : ""}${infoDetail}`)}"><span class="mono" style="color:${infoColor};font-weight:700">${r.infoScore == null ? "--" : `${r.infoScore > 0 ? "+" : ""}${r.infoScore} 分`}</span><br><span class="sub" style="color:#71717a">${r.infoScore == null ? "信息暂缺" : `政策 ${r.policyCount} · 行业 ${r.industryCount}`}</span></td>
       <td>${r.rk ? `<span class="hot">🔥 ${r.rk}</span><br><span class="sub" style="color:#71717a">人气排名</span>` : `<span class="sub" style="color:#52525b">${rankOk ? "未上榜" : "--"}</span>`}</td>
-      <td class="mono" style="color:#d4d4d8">${fmtZT(r.lastZT)}<br><span class="sub mono" style="color:#71717a">板价 ${r.ztPrice.toFixed(2)}</span><br><span class="sub mono" style="color:#34d399">${r.surgeDate}放${r.surgeCnt}天 → ${r.shrinkDate}缩${r.shrinkCnt}天</span><br><span class="sub mono" style="color:#a1a1aa" title="放量均量 ÷ 涨停前5日均量；缩量均量 ÷ 放量均量">放大 ${r.surgeRatio.toFixed(2)}× · 缩至 ${Math.round(r.shrinkRatio * 100)}%</span></td>
+      <td class="mono" style="color:#d4d4d8">${fmtZT(r.lastZT)}<br><span class="sub mono" style="color:#71717a">板价 ${r.ztPrice.toFixed(2)}</span><br><span class="sub mono" style="color:#34d399">${r.surgeDate}放量 → ${r.shrinkDate}缩量</span><br><span class="sub mono" style="color:#a1a1aa" title="放量日成交量与其前一交易日比较；最新缩量日成交量与其前一交易日比较">放量 +${Math.round((r.surgeRatio - 1) * 100)}% · 缩量 -${Math.round((1 - r.shrinkRatio) * 100)}%</span></td>
       <td><span class="trend-tag">均线多头</span><br><span class="sub mono" style="color:#71717a">M5 ${r.ma5.toFixed(2)} · M10 ${r.ma10.toFixed(2)} · M20 ${r.ma20.toFixed(2)}</span></td>
       <td><a class="q" href="https://gu.qq.com/${tx}" target="_blank" rel="noopener">行情 ↗</a></td>
     </tr>`;
