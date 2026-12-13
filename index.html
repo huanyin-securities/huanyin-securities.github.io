@@ -168,7 +168,7 @@
   <div class="bar">
     <span class="logo"><span class="dot">◉</span> Huan Yin Securities</span>
     <span id="mkt" class="badge"><span class="pd"></span><span id="mktTxt">检测中</span></span>
-    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 连放后连缩</span>
+    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 连放后连缩 × 期间30分走强</span>
     <span class="clock mono" id="clock"></span>
   </div>
 </header>
@@ -189,6 +189,7 @@
 
   <div class="card">
     <div class="ctrl">
+      <label>30分放量≥ <input type="number" id="threshold" value="1.5" step="0.1" min="0.5"> 倍</label>
       <button class="btn-go" id="btnStart">▶ 开始扫描</button>
       <button class="btn-stop" id="btnStop" style="display:none">■ 停止</button>
       <label style="cursor:pointer"><span class="switch" id="autoSw"></span> 每 10 分钟自动扫描</label>
@@ -208,11 +209,11 @@
   </div>
 
   <div class="card">
-    <div id="resultBox"><div class="empty"><div class="big">📡</div>点击「开始扫描」全市场筛选符合五条件的个股（约 1–3 分钟）<br><span style="font-size:11px;color:#52525b">涨停池：东方财富 · K 线：腾讯 · 浏览器直连，无需服务器</span></div></div>
+    <div id="resultBox"><div class="empty"><div class="big">📡</div>点击「开始扫描」全市场筛选符合六条件的个股（约 1–3 分钟）<br><span style="font-size:11px;color:#52525b">涨停池：东方财富 · K 线：腾讯 · 浏览器直连，无需服务器</span></div></div>
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>③</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列。<br>结果排序：按市场热度（东方财富人气榜 TOP100，排名越靠前热度越高）从高到低排列，未上榜个股按最近涨停日期倒序排列。
+    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>③</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日为起点，之后所有交易日连续放量（每日成交量均大于前一交易日，且放量峰值日成交量 ≥ 前 5 个交易日均量 × 1.5），随后所有交易日连续缩量（每日成交量均小于前一交易日，至少 1 天），即「涨停 → 持续放量 → 持续缩量」的倒 V 量价序列；<b>⑥</b> 最近涨停日至今的 30 分钟 K 线中，最近一根放量 K 线的成交量 ≥ 前一根 30 分钟 K 线 × 阈值，且最新 30 分钟收盘价高于该放量 K 线收盘价（期间放量走强）。<br>结果排序：按市场热度（东方财富人气榜 TOP100，排名越靠前热度越高）从高到低排列，未上榜个股按最近涨停日期倒序排列。
   </div>
 
   <footer>
@@ -247,6 +248,8 @@ async function fetchDaily(tx) {
   }
   throw lastErr || new Error("日K数据源全部不可用");
 }
+// 最近 80 根 30 分钟 K 线，覆盖约 10 个交易日，用于判断最近涨停日至今的放量走强
+const M30_URL = (tx) => `https://proxy.finance.qq.com/ifzqgtimg/appstock/app/kline/mkline?param=${tx},m30,,80`;
 // 东财人气榜（市场热度）：每次扫描取 TOP100，rk 越小热度越高
 const RANK_URL = "https://emappdata.eastmoney.com/stockrank/getAllCurrentList";
 async function fetchRankMap() {
@@ -293,6 +296,7 @@ function lastNDates(n) {
 }
 const txCode = (c) => (c.m === 1 ? "sh" : /^[489]/.test(c.code) ? "bj" : "sz") + c.code;
 const fmtZT = (dt) => (dt.length === 8 ? dt.slice(4, 6) + "-" + dt.slice(6, 8) : dt);
+const fmtM30 = (dt) => (dt.length === 12 ? dt.slice(4, 6) + "-" + dt.slice(6, 8) + " " + dt.slice(8, 10) + ":" + dt.slice(10, 12) : dt);
 const cls = (v) => (v == null || isNaN(v) ? "flat" : v > 0 ? "up" : v < 0 ? "dn" : "flat");
 const sgn = (v, d = 2) => (v == null || isNaN(v) ? "--" : (v > 0 ? "+" : "") + Number(v).toFixed(d));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -547,6 +551,7 @@ async function runScan(isAuto) {
   $("btnStop").style.display = "";
   $("statusTxt").textContent = "扫描中…";
   const t0 = Date.now();
+  const volThreshold = Math.max(0.5, Number($("threshold").value) || 1.5);
   const rankPromise = fetchRankMap().catch(() => null); // 人气榜与扫描并行，失败则按最近涨停日期排序
 
   try {
@@ -593,7 +598,7 @@ async function runScan(isAuto) {
       return finish();
     }
 
-    // 阶段 2：5日线趋势 + 均线多头 + 突破最近涨停价 + 连续放量后连续缩量（并发 5）
+    // 阶段 2：日K五条件 + 最近涨停日至今的30分钟放量走强（并发 5）
     const results = [];
     const queue = [...candidates];
     let done = 0, hits = 0;
@@ -641,14 +646,37 @@ async function runScan(isAuto) {
               }
             }
             if (bull && seqOk && last > ma5 && c.ztPrice > 0 && last > c.ztPrice) {
-              const prevClose = closes[closes.length - 2];
-              hits++;
-              results.push({
-                code: c.code, m: c.m, name: c.name, lbc: c.lbc, lastZT: c.lastZT,
-                price: last, pct: prevClose ? ((last - prevClose) / prevClose) * 100 : null,
-                ma5, ma10, ma20,
-                ztPrice: c.ztPrice, surgeDate, shrinkDate, surgeCnt, shrinkCnt,
-              });
+              // 条件⑥：最近涨停日至今，取最近一根达到阈值的30分钟放量K线，最新30分钟收盘价须高于其收盘价
+              const m30 = await getJSON(M30_URL(txCode(c)));
+              const bars = (m30.data[txCode(c)] || {}).m30 || [];
+              const n = bars.length;
+              if (n >= 4) {
+                let spikeClose = 0, spikeRatio = 0, spikeTime = "";
+                for (let i = n - 2; i >= 1; i--) {
+                  const barDate = String(bars[i][0]).slice(0, 8);
+                  if (barDate < c.lastZT) break;
+                  const v = Number(bars[i][5]), vp = Number(bars[i - 1][5]);
+                  const r = vp > 0 ? v / vp : 0;
+                  if (r >= volThreshold) {
+                    spikeClose = Number(bars[i][2]);
+                    spikeRatio = r;
+                    spikeTime = String(bars[i][0]);
+                    break;
+                  }
+                }
+                const cur30 = Number(bars[n - 1][2]);
+                if (spikeRatio > 0 && cur30 > spikeClose) {
+                  const prevClose = closes[closes.length - 2];
+                  hits++;
+                  results.push({
+                    code: c.code, m: c.m, name: c.name, lbc: c.lbc, lastZT: c.lastZT,
+                    price: last, pct: prevClose ? ((last - prevClose) / prevClose) * 100 : null,
+                    ma5, ma10, ma20, volRatio: spikeRatio,
+                    latest30: spikeClose > 0 ? ((cur30 - spikeClose) / spikeClose) * 100 : 0,
+                    ztPrice: c.ztPrice, surgeDate, shrinkDate, surgeCnt, shrinkCnt, spikeTime,
+                  });
+                }
+              }
             }
           }
         } catch (e) { /* 单票异常跳过 */ }
@@ -697,7 +725,7 @@ function renderResults(list, totalCand, secs, rankOk = false) {
   $("stHits").textContent = list.length;
   $("stTime").textContent = secs;
   if (!list.length) {
-    $("resultBox").innerHTML = `<div class="empty"><div class="big">🔍</div>当前没有同时满足五个条件的个股<br><span style="font-size:11px;color:#52525b">可稍后重新扫描，数据以最新交易日为准</span></div>`;
+    $("resultBox").innerHTML = `<div class="empty"><div class="big">🔍</div>当前没有同时满足六个条件的个股<br><span style="font-size:11px;color:#52525b">可放宽「30分放量」阈值后重新扫描</span></div>`;
     return;
   }
   const rows = list.map((r) => {
@@ -708,11 +736,12 @@ function renderResults(list, totalCand, secs, rankOk = false) {
       <td>${r.rk ? `<span class="hot">🔥 ${r.rk}</span><br><span class="sub" style="color:#71717a">人气排名</span>` : `<span class="sub" style="color:#52525b">${rankOk ? "未上榜" : "--"}</span>`}</td>
       <td class="mono" style="color:#d4d4d8">${fmtZT(r.lastZT)}<br><span class="sub mono" style="color:#71717a">板价 ${r.ztPrice.toFixed(2)}</span><br><span class="sub mono" style="color:#34d399">${r.surgeDate}放${r.surgeCnt}天 → ${r.shrinkDate}缩${r.shrinkCnt}天</span></td>
       <td><span class="trend-tag">均线多头</span><br><span class="sub mono" style="color:#71717a">M5 ${r.ma5.toFixed(2)} · M10 ${r.ma10.toFixed(2)} · M20 ${r.ma20.toFixed(2)}</span></td>
+      <td><span class="vol mono">${r.volRatio.toFixed(2)}×</span><br><span class="sub mono" style="color:#71717a">${fmtM30(r.spikeTime)}</span><br><span class="sub mono ${cls(r.latest30)}">放量后${sgn(r.latest30)}%</span></td>
       <td><a class="q" href="https://gu.qq.com/${tx}" target="_blank" rel="noopener">行情 ↗</a></td>
     </tr>`;
   }).join("");
   $("resultBox").innerHTML = `<div style="overflow-x:auto"><table>
-    <thead><tr><th>名称 / 代码</th><th>最新价</th><th>市场热度</th><th class="hide-sm">最近涨停</th><th class="hide-sm">日K趋势</th><th></th></tr></thead>
+    <thead><tr><th>名称 / 代码</th><th>最新价</th><th>市场热度</th><th class="hide-sm">最近涨停</th><th class="hide-sm">日K趋势</th><th>30分放量走强</th><th></th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
   $("resultBox").querySelectorAll("tbody tr").forEach((tr) => {
     tr.addEventListener("click", (e) => {
