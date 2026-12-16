@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M14 44V20h7v24zm15 0V28h7v32z' fill='%23f4f4f5'/%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M14 44V20h7v24zm15 0V28h7v16zm15 0V12h7v32z' fill='%23f4f4f5'/%3E%3C/svg%3E" />
 <title>Huan Yin Securities · 涨停策略扫描器</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -399,7 +399,7 @@ function drawIdxChart(canvas, closes, up) {
   const px = (i) => (i / (closes.length - 1)) * (w - 2) + 1;
   const py = (v) => h - 3 - ((v - min) / span) * (h - 6);
   ctx.beginPath();
-  closes.forEach((v, i) => { i ? ctx.lineTo(px(v), py(v)) : ctx.moveTo(px(i), py(i)); });
+  closes.forEach((v, i) => { i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v)); });
   ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.lineTo(px(closes.length - 1), h); ctx.lineTo(px(0), h); ctx.closePath();
   const g = ctx.createLinearGradient(0, 0, 0, h);
