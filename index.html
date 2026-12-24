@@ -121,7 +121,7 @@
   footer { text-align: center; font-size: 11px; color: #52525b; padding: 18px 16px 28px; line-height: 1.8; }
   .note { font-size: 11px; color: #52525b; padding: 0 16px 10px; line-height: 1.7; }
 
-  /* 启动前观察：独立于五项命中与启动确认排序 */
+  /* 启动前观察：独立于六项命中与启动确认排序 */
   .prelaunch-hd { display: flex; align-items: center; gap: 10px; padding: 12px 16px 8px; flex-wrap: wrap; }
   .prelaunch-hd .btn-secondary { margin-left: auto; }
   .prelaunch-count { font-size: 11px; color: #7dd3fc; }
@@ -194,7 +194,7 @@
   <div class="bar">
     <span class="logo"><span class="dot">◉</span> Huan Yin Securities</span>
     <span id="mkt" class="badge"><span class="pd"></span><span id="mktTxt">检测中</span></span>
-    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 阶段放量后缩量</span>
+    <span class="cond">10日内涨停 × 均线多头 × 5日线上 × 破最近涨停价 × 阶段放量后缩量 × 30分放量价上</span>
     <span class="clock mono" id="clock"></span>
   </div>
 </header>
@@ -227,7 +227,7 @@
     <div class="stats" id="statsBox" style="display:none">
       <span>候选 <b class="mono" id="stCand">0</b> 只</span>
       <span>已检查 <b class="mono" id="stDone">0</b> 只</span>
-      <span class="hl">五项命中 <b class="mono" id="stHits">0</b> 只</span>
+      <span class="hl">六项命中 <b class="mono" id="stHits">0</b> 只</span>
       <span style="color:#34d399">启动确认 <b class="mono" id="stLaunch">0</b></span>
       <span style="color:#fbbf24">继续观察 <b class="mono" id="stWatch">0</b></span>
       <span style="color:#7dd3fc">启动前 <b class="mono" id="stPrelaunch">0</b></span>
@@ -238,7 +238,7 @@
   </div>
 
   <div class="card">
-    <div id="resultBox"><div class="empty"><div class="big">📡</div>点击「开始扫描」全市场筛选符合五条件的个股（约 1–3 分钟）<br><span style="font-size:11px;color:#52525b">涨停池：东方财富 · K 线：腾讯 · 浏览器直连，无需服务器</span></div></div>
+    <div id="resultBox"><div class="empty"><div class="big">📡</div>点击「开始扫描」全市场筛选符合六条件的个股（约 1–3 分钟）<br><span style="font-size:11px;color:#52525b">涨停池：东方财富 · K 线：腾讯 · 浏览器直连，无需服务器</span></div></div>
   </div>
 
   <div class="card" id="prelaunchCard">
@@ -248,18 +248,18 @@
       <button class="btn-secondary" id="btnExportSnapshots" type="button">导出本地快照</button>
     </div>
     <div class="prelaunch-note">
-      仅取五项命中中<strong style="color:#d4d4d8">尚未突破缩量平台</strong>的股票：缩量临近＝价格与量能均未确认；放量待突破＝量能已达参考值但价格未突破。按平台距离升序作研究展示，不改变原命中及启动确认排序，也不代表必然启动。
+      仅取六项命中中<strong style="color:#d4d4d8">尚未突破缩量平台</strong>的股票：缩量临近＝价格与量能均未确认；放量待突破＝量能已达参考值但价格未突破。按平台距离升序作研究展示，不改变原命中及启动确认排序，也不代表必然启动。
     </div>
     <div id="prelaunchBox"><div class="empty"><div class="big">🧭</div>完成一次全市场扫描后，这里显示尚未突破平台的候选股</div></div>
     <div class="prelaunch-foot"><span id="snapshotMeta">观察快照仅保存在当前浏览器和当前站点</span>；日 K 量能为数据源原值，仅作相对比较。</div>
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日，缩量阶段持续至最新交易日；放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量」。<br><b>状态说明：</b><span style="color:#34d399">启动确认</span>：在满足五项条件的基础上，最新日 K 收盘价高于此前缩量阶段最高价（不含最新日），且最新成交量 ≥ 前一交易日成交量 × 1.2；<span style="color:#fbbf24">继续观察</span>：满足五项条件，但尚未同时出现放量与平台突破；<span style="color:#fb7185">暂时失效</span>：具有 10 日涨停和阶段量价结构，但均线不再多头、收盘未站上 5 日线或未突破最近涨停价，单独列示且不计入五项命中。状态仅用于提示，不构成买卖建议。<br>结果排序：① 状态优先：启动确认排在继续观察之前，暂时失效始终单独置后，不参与命中排序；② 个股强弱：启动确认与继续观察各自按近 10 日涨幅降序，再依次比较近 5 日和当日涨幅，缺失数据排在后面；③ 若上述强弱指标完全相同，再按资金介入度、市场信息贴合度、市场人气排序，随后按最近涨停日期倒序、代码升序。资金介入度优先使用东财当日主力净流入额；字段缺失或接口异常时，先用东财最近资金交易日的主力净流入历史补充，再用新浪最近资金交易日的净流入额补充。东财为“主力净流入”，新浪为“净流入”，两者口径不同、不能混称；资金列及悬停标注实际来源和日期，按金额从大到小并显示净占比。市场信息贴合度仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，鼠标悬停可查看主要计分标题。市场人气采用东方财富人气榜 TOP100，排名越靠前越优先。
+    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日，缩量阶段持续至最新交易日；放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量」；<b>⑥</b> 读取最近 16 根 30 分钟 K 线（约 2 个交易日），从倒数第二根向前找最近一根成交量 ≥ 前一根 × 2 的放量 K 线，最新一根不作为放量候选；当前 30 分钟价格采用最新一根 K 线收盘价，且必须严格高于该放量 K 线的收盘价。腾讯 30 分钟数据优先，异常时切换东财备用；盘中最新 K 线尚未收盘，结果会随行情变化。<br><b>状态说明：</b><span style="color:#34d399">启动确认</span>：在满足六项条件的基础上，最新日 K 收盘价高于此前缩量阶段最高价（不含最新日），且最新成交量 ≥ 前一交易日成交量 × 1.2；<span style="color:#fbbf24">继续观察</span>：满足六项条件，但尚未同时出现放量与平台突破；<span style="color:#fb7185">暂时失效</span>：具有 10 日涨停和阶段量价结构，但均线不再多头、收盘未站上 5 日线或未突破最近涨停价，单独列示且不计入六项命中。状态仅用于提示，不构成买卖建议。<br>结果排序：① 状态优先：启动确认排在继续观察之前，暂时失效始终单独置后，不参与命中排序；② 个股强弱：启动确认与继续观察各自按近 10 日涨幅降序，再依次比较近 5 日和当日涨幅，缺失数据排在后面；③ 若上述强弱指标完全相同，再按资金介入度、市场信息贴合度、市场人气排序，随后按最近涨停日期倒序、代码升序。资金介入度优先使用东财当日主力净流入额；字段缺失或接口异常时，先用东财最近资金交易日的主力净流入历史补充，再用新浪最近资金交易日的净流入额补充。东财为“主力净流入”，新浪为“净流入”，两者口径不同、不能混称；资金列及悬停标注实际来源和日期，按金额从大到小并显示净占比。市场信息贴合度仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，鼠标悬停可查看主要计分标题。市场人气采用东方财富人气榜 TOP100，排名越靠前越优先。
   </div>
 
   <div class="note">
-    <b>启动前观察说明：</b>仅从五项命中的继续观察股票中，筛选尚未突破缩量平台者，不改变五项策略和启动确认定义。“缩量临近”表示价格未突破且最新量低于前一日 × 1.2；“放量待突破”表示价格未突破但最新量已达到前一日 × 1.2。平台距离＝（平台最高价 − 最新价）÷ 最新价，组内仅按距离升序作研究展示；启动量参考为前一日成交量 × 1.2。盘中未收盘日 K 会变化，收盘观察与盘中提示不得混同。每个交易日自动保存最近一次观察快照，最多保留 120 个交易日，可导出 JSON；快照只存在当前浏览器和当前站点，不上传服务器。
+    <b>启动前观察说明：</b>仅从六项命中的继续观察股票中，筛选尚未突破缩量平台者，不改变六项策略和启动确认定义。“缩量临近”表示价格未突破且最新量低于前一日 × 1.2；“放量待突破”表示价格未突破但最新量已达到前一日 × 1.2。平台距离＝（平台最高价 − 最新价）÷ 最新价，组内仅按距离升序作研究展示；启动量参考为前一日成交量 × 1.2。盘中未收盘日 K 会变化，收盘观察与盘中提示不得混同。每个交易日自动保存最近一次观察快照，最多保留 120 个交易日，可导出 JSON；快照只存在当前浏览器和当前站点，不上传服务器。
   </div>
 
   <footer>
@@ -294,6 +294,61 @@ async function fetchDaily(tx) {
   }
   throw lastErr || new Error("日K数据源全部不可用");
 }
+
+// 条件⑥：最近 16 根 30 分钟 K 线中，最新一根只用于取当前价格，不作为放量候选。
+const M30_BARS = 16;
+const M30_VOLUME_THRESHOLD = 2;
+function normalizeM30Rows(rows) {
+  return (Array.isArray(rows) ? rows : []).map((r) => ({
+    time: String(r && r[0] != null ? r[0] : ""),
+    close: Number(r && r[2]),
+    volume: Number(r && r[5]),
+  })).filter((r) => r.time && Number.isFinite(r.close) && r.close > 0 && Number.isFinite(r.volume) && r.volume >= 0)
+    .sort((a, b) => a.time.localeCompare(b.time)).slice(-M30_BARS);
+}
+function parseTxM30(payload, tx) {
+  return normalizeM30Rows(payload && payload.data && payload.data[tx] && payload.data[tx].m30);
+}
+function parseEmM30(payload) {
+  const lines = payload && payload.data && Array.isArray(payload.data.klines) ? payload.data.klines : [];
+  return normalizeM30Rows(lines.map((line) => String(line).split(",")));
+}
+async function fetchM30(c) {
+  const tx = txCode(c);
+  try {
+    const d = await getJSON(`https://proxy.finance.qq.com/ifzqgtimg/appstock/app/kline/mkline?param=${tx},m30,,${M30_BARS}`);
+    const rows = parseTxM30(d, tx);
+    if (rows.length < 4) throw new Error("腾讯30分钟K线不足");
+    return { rows, source: "腾讯" };
+  } catch (e) { /* 东财备用 */ }
+  const secid = `${c.m === 1 ? "1" : "0"}.${c.code}`;
+  const d = await getJSON(`https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${secid}&klt=30&fqt=1&lmt=${M30_BARS}&end=20500101&fields1=f1,f2,f3,f7&fields2=f51,f52,f53,f54,f55,f56`);
+  const rows = parseEmM30(d);
+  if (rows.length < 4) throw new Error("东财30分钟K线不足");
+  return { rows, source: "东财备用" };
+}
+// 从倒数第二根向前找最近一根放量 K 线；找到后不再回看更早的放量 K 线。
+function detectLatestM30Breakout(rows, threshold = M30_VOLUME_THRESHOLD) {
+  const n = Array.isArray(rows) ? rows.length : 0;
+  if (n < 3) return null;
+  const currentBar = rows[n - 1];
+  const currentPrice = Number(currentBar.close);
+  if (!Number.isFinite(currentPrice) || currentPrice <= 0) return null;
+  for (let i = n - 2; i >= 1; i--) {
+    const volume = Number(rows[i].volume), prevVolume = Number(rows[i - 1].volume);
+    const spikeClose = Number(rows[i].close);
+    if (!(prevVolume > 0) || !Number.isFinite(volume) || !(spikeClose > 0)) continue;
+    const ratio = volume / prevVolume;
+    if (ratio >= threshold) return {
+      pass: currentPrice > spikeClose,
+      m30Time: String(rows[i].time || ""), m30CurrentTime: String(currentBar.time || ""),
+      m30SpikeClose: spikeClose, m30CurrentPrice: currentPrice, m30VolRatio: ratio,
+      m30Bars: n, m30Threshold: threshold,
+    };
+  }
+  return null;
+}
+
 // 东财人气榜（市场热度）：每次扫描取 TOP100，rk 越小热度越高
 const RANK_URL = "https://emappdata.eastmoney.com/stockrank/getAllCurrentList";
 async function fetchRankMap() {
@@ -1001,7 +1056,7 @@ function getDailyKState(rawDate, now = new Date()) {
   }
 }
 
-// 启动前观察只改变展示，不改变五项命中、启动确认及其排序。
+// 启动前观察只改变展示，不改变六项命中、启动确认及其排序。
 function getPrelaunchState(r) {
   if (!r || r.signal !== "watch" || r.priceBreak !== false || r.platformHigh == null) return null;
   return r.volumeUp
@@ -1009,7 +1064,7 @@ function getPrelaunchState(r) {
     : { key: "quiet", label: "缩量临近", detail: "价格未突破，量能也未确认" };
 }
 
-// 启动确认不改变五项入选条件，只识别“缩量后放量突破整理平台”的组合。
+// 启动确认不改变六项入选条件，只识别“缩量后放量突破整理平台”的组合。
 function getSignalState(rows, phase) {
   const lastIdx = rows.length - 1;
   if (!phase || phase.shrinkStart == null || phase.shrinkStart >= lastIdx) {
@@ -1109,9 +1164,10 @@ async function runScan(isAuto) {
       return finish();
     }
 
-    // 阶段 2：五项命中条件保持不变；另收集具有①⑤但②③④失效的观察股
+    // 阶段 2：依次检查①—⑥；另收集具有①⑤但②③④失效的观察股，不对其请求30分钟数据。
     const results = [], invalidResults = [];
     const queue = [...candidates];
+    const m30Stats = { requested: 0, ok: 0, failed: 0, noSpike: 0, below: 0 };
     let done = 0, hits = 0;
     const worker = async () => {
       while (queue.length && !cancelFlag) {
@@ -1148,9 +1204,22 @@ async function runScan(isAuto) {
           }
           if (failureReasons.length || !volumePhase) continue;
 
+          // 只有原五项全部通过后才请求30分钟数据；接口失败或价格未严格高于放量收盘价均不入选。
+          m30Stats.requested++;
+          let m30;
+          try {
+            m30 = await fetchM30(c);
+            m30Stats.ok++;
+          } catch (e) {
+            m30Stats.failed++;
+            continue;
+          }
+          const m30State = detectLatestM30Breakout(m30.rows);
+          if (!m30State) { m30Stats.noSpike++; continue; }
+          if (!m30State.pass) { m30Stats.below++; continue; }
           const signalState = getSignalState(rows, volumePhase);
           hits++;
-          results.push({ ...baseResult, ...volumePhase, ...signalState });
+          results.push({ ...baseResult, ...volumePhase, ...signalState, ...m30State, m30Source: m30.source });
         } catch (e) { /* 单票异常跳过 */ } finally {
           done++;
           if (done % 5 === 0 || done === candidates.length)
@@ -1191,7 +1260,7 @@ async function runScan(isAuto) {
     results.sort(compareActiveResults);
     invalidResults.sort((a, b) => b.lastZT.localeCompare(a.lastZT) || a.code.localeCompare(b.code));
     const secs = ((Date.now() - t0) / 1000).toFixed(0);
-    renderResults(results, candidates.length, secs, !!rankMap, invalidResults, latestKDate);
+    renderResults(results, candidates.length, secs, !!rankMap, invalidResults, latestKDate, m30Stats);
 
     // 新命中提醒（自动扫描时）
     const keys = new Set(results.map((r) => r.code));
@@ -1255,6 +1324,10 @@ function savePrelaunchSnapshot(candidates, tradingDate) {
         surgeCnt: r.surgeCnt, shrinkCnt: r.shrinkCnt,
         surgeRatio: r.surgeRatio, shrinkRatio: r.shrinkRatio,
         ma5: r.ma5, ma10: r.ma10, ma20: r.ma20,
+        m30Time: r.m30Time, m30CurrentTime: r.m30CurrentTime,
+        m30SpikeClose: r.m30SpikeClose, m30CurrentPrice: r.m30CurrentPrice,
+        m30VolRatio: r.m30VolRatio, m30Bars: r.m30Bars,
+        m30Threshold: r.m30Threshold, m30Source: r.m30Source,
       })),
     };
     const dates = Object.keys(store).sort();
@@ -1299,7 +1372,7 @@ function renderPrelaunch(list, tradingDate) {
     : "0 只";
   savePrelaunchSnapshot(candidates, tradingDate);
   if (!candidates.length) {
-    $("prelaunchBox").innerHTML = `<div class="empty">本轮没有尚未突破平台的五项命中股票；已破价待量及启动确认仍保留在上方原结果中</div>`;
+    $("prelaunchBox").innerHTML = `<div class="empty">本轮没有尚未突破平台的六项命中股票；已破价待量及启动确认仍保留在上方原结果中</div>`;
     return;
   }
   let body = "";
@@ -1340,7 +1413,7 @@ function renderPrelaunch(list, tradingDate) {
   });
 }
 
-function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], tradingDate = "") {
+function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], tradingDate = "", m30Stats = null) {
   $("stCand").textContent = totalCand;
   $("stDone").textContent = totalCand;
   $("stHits").textContent = list.length;
@@ -1349,10 +1422,19 @@ function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], 
   $("stInvalid").textContent = invalidList.length;
   $("stTime").textContent = secs;
   renderPrelaunch(list, tradingDate);
+  const resultBox = $("resultBox");
+  for (const key of ["requested", "ok", "failed", "noSpike", "below"]) {
+    resultBox.dataset["m30" + key[0].toUpperCase() + key.slice(1)] = m30Stats ? String(m30Stats[key]) : "";
+  }
+  const m30Audit = m30Stats ? `<div class="sub mono" style="color:#71717a;margin-top:12px;line-height:1.7">30分钟检查：数据成功 ${m30Stats.ok}/${m30Stats.requested} · 无放量K线 ${m30Stats.noSpike} · 未高于放量收盘 ${m30Stats.below} · 数据失败 ${m30Stats.failed}</div>` : "";
   if (!list.length && !invalidList.length) {
-    $("resultBox").innerHTML = `<div class="empty"><div class="big">🔍</div>当前没有同时满足五个条件的个股</div>`;
+    resultBox.innerHTML = `<div class="empty"><div class="big">🔍</div>当前没有同时满足六个条件的个股${m30Audit}</div>`;
     return;
   }
+  const showM30Time = (value) => {
+    const s = String(value || "");
+    return /^\d{12}$/.test(s) ? `${s.slice(4, 6)}-${s.slice(6, 8)} ${s.slice(8, 10)}:${s.slice(10, 12)}` : (s.replace("T", " ").slice(5, 16) || "--");
+  };
   const rows = list.map((r) => {
     const tx = txCode(r);
     const infoDetail = r.infoScore == null ? "信息接口暂不可用" :
@@ -1362,13 +1444,14 @@ function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], 
     const infoColor = r.infoScore > 0 ? "#34d399" : r.infoScore < 0 ? "#fb7185" : "#a1a1aa";
     const fundOrigin = String(r.fundSource).startsWith("新浪") ? "新浪净流入" : "东财主力净流入";
     const fundDateLabel = r.fundDate ? r.fundDate.slice(5) : "";
-    return `<tr data-tx="${tx}" data-name="${esc(r.name)}" data-signal="${r.signal}" data-ret10="${r.ret10 == null ? "" : r.ret10}" data-ret5="${r.ret5 == null ? "" : r.ret5}">
+    return `<tr data-tx="${tx}" data-name="${esc(r.name)}" data-signal="${r.signal}" data-ret10="${r.ret10 == null ? "" : r.ret10}" data-ret5="${r.ret5 == null ? "" : r.ret5}" data-m30-pass="${r.pass}" data-m30-time="${esc(r.m30Time)}" data-m30-close="${r.m30SpikeClose}" data-m30-current="${r.m30CurrentPrice}" data-m30-ratio="${r.m30VolRatio}" data-m30-source="${esc(r.m30Source)}">
       <td><span class="nm">${esc(r.name)}</span>${r.lbc >= 2 ? `<span class="lb">${r.lbc} 连板</span>` : ""}<br><span class="cd mono">${r.code}</span></td>
       <td><span class="signal ${r.signal}">${r.signalLabel}</span><br><span class="sub" style="color:#a1a1aa" title="${esc(r.signalDetail)}">${esc(r.signalDetail)}</span></td>
       <td title="个股强弱：近 10 日涨幅优先，再比较近 5 日和当日涨幅"><span class="mono ${cls(r.pct)}">${r.price.toFixed(2)}</span><br><span class="sub mono ${cls(r.pct)}">${sgn(r.pct)}%</span><br><span class="sub mono" style="color:#a1a1aa">10日 ${sgn(r.ret10)}% · 5日 ${sgn(r.ret5)}%</span></td>
       <td title="${esc(r.fundAmount == null ? "资金数据暂缺" : r.fundSource)}"><span class="mono ${cls(r.fundAmount)}" style="font-weight:700">${fmtMoney(r.fundAmount)}</span><br><span class="sub mono" style="color:#71717a">${r.fundAmount == null ? "资金暂缺" : `净比 ${sgn(r.fundRatio)}%`}</span>${r.fundAmount == null ? "" : `<br><span class="sub" style="color:#71717a">${fundOrigin}${fundDateLabel ? " · " + fundDateLabel : ""}</span>`}</td>
       <td title="${esc(`${r.industry ? "所属行业：" + r.industry + "\n" : ""}${infoDetail}`)}"><span class="mono" style="color:${infoColor};font-weight:700">${r.infoScore == null ? "--" : `${r.infoScore > 0 ? "+" : ""}${r.infoScore} 分`}</span><br><span class="sub" style="color:#71717a">${r.infoScore == null ? "信息暂缺" : `政策 ${r.policyCount} · 行业 ${r.industryCount}`}</span></td>
       <td>${r.rk ? `<span class="hot">🔥 ${r.rk}</span><br><span class="sub" style="color:#71717a">人气排名</span>` : `<span class="sub" style="color:#52525b">${rankOk ? "未上榜" : "--"}</span>`}</td>
+      <td class="mono" title="最近一根放量30分钟K线：成交量 ≥ 前一根 × ${r.m30Threshold}；当前30分钟价格严格高于其收盘价"><span style="color:#7dd3fc">${showM30Time(r.m30Time)}</span><br><span class="sub mono" style="color:#a1a1aa">放量收 ${r.m30SpikeClose.toFixed(2)} · ${r.m30VolRatio.toFixed(2)}×</span><br><span class="sub mono" style="color:#34d399">当前30分 ${r.m30CurrentPrice.toFixed(2)}</span><br><span class="sub" style="color:#71717a">${esc(r.m30Source)} · 最近${r.m30Bars}根</span></td>
       <td class="mono" style="color:#d4d4d8">${fmtZT(r.lastZT)}<br><span class="sub mono" style="color:#71717a">板价 ${r.ztPrice.toFixed(2)}</span><br><span class="sub mono" style="color:#34d399">${r.surgeDate}放${r.surgeCnt}天 → ${r.shrinkDate}缩${r.shrinkCnt}天</span><br><span class="sub mono" style="color:#a1a1aa" title="放量均量 ÷ 涨停前5日均量；缩量均量 ÷ 放量均量">放大 ${r.surgeRatio.toFixed(2)}× · 缩至 ${Math.round(r.shrinkRatio * 100)}%</span></td>
       <td><span class="trend-tag">均线多头</span><br><span class="sub mono" style="color:#71717a">M5 ${r.ma5.toFixed(2)} · M10 ${r.ma10.toFixed(2)} · M20 ${r.ma20.toFixed(2)}</span></td>
       <td><a class="q" href="https://gu.qq.com/${tx}" target="_blank" rel="noopener">行情 ↗</a></td>
@@ -1381,18 +1464,19 @@ function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], 
       <td><span class="nm">${esc(r.name)}</span>${r.lbc >= 2 ? `<span class="lb">${r.lbc} 连板</span>` : ""}<br><span class="cd mono">${r.code}</span></td>
       <td><span class="signal invalid">暂时失效</span><br><span class="sub" style="color:#fb7185">${esc(reason)}</span></td>
       <td><span class="mono ${cls(r.pct)}">${r.price.toFixed(2)}</span><br><span class="sub mono ${cls(r.pct)}">${sgn(r.pct)}%</span></td>
-      <td colspan="3" style="color:#71717a;font-size:11px">不计入五项命中，不参与状态、强弱、资金、资讯和人气排序</td>
+      <td colspan="3" style="color:#71717a;font-size:11px">不计入六项命中，不参与状态、强弱、资金、资讯和人气排序</td>
+      <td class="hide-sm"><span class="sub" style="color:#71717a">未检查30分钟条件</span></td>
       <td class="mono" style="color:#d4d4d8">${fmtZT(r.lastZT)}<br><span class="sub mono" style="color:#71717a">板价 ${r.ztPrice.toFixed(2)}</span><br><span class="sub mono" style="color:#34d399">${r.surgeDate}放${r.surgeCnt}天 → ${r.shrinkDate}缩${r.shrinkCnt}天</span><br><span class="sub mono" style="color:#a1a1aa" title="放量均量 ÷ 涨停前5日均量；缩量均量 ÷ 放量均量">放大 ${r.surgeRatio.toFixed(2)}× · 缩至 ${Math.round(r.shrinkRatio * 100)}%</span></td>
       <td><span class="sub" style="color:${r.bull ? "#34d399" : "#fb7185"}">${r.bull ? "均线仍多头" : "均线已失效"}</span><br><span class="sub mono" style="color:#71717a">M5 ${r.ma5.toFixed(2)} · M10 ${r.ma10.toFixed(2)} · M20 ${r.ma20.toFixed(2)}</span></td>
       <td><a class="q" href="https://gu.qq.com/${tx}" target="_blank" rel="noopener">行情 ↗</a></td>
     </tr>`;
   }).join("");
-  const invalidSection = invalidList.length ? `<tr class="invalid-separator"><td colspan="9">暂时失效 ${invalidList.length} 只 · 具有涨停与阶段量价结构，但价格或均线条件失效，不计入五项命中</td></tr>${invalidRows}` : "";
-  const activeEmpty = list.length ? "" : `<tr><td colspan="9" style="text-align:center;color:#71717a;padding:20px">当前无五项命中，以下仅展示暂时失效观察股</td></tr>`;
-  $("resultBox").innerHTML = `<div style="overflow-x:auto"><table>
-    <thead><tr><th>名称 / 代码</th><th>状态</th><th>最新价 / 强弱</th><th>资金介入度</th><th>信息贴合度</th><th>市场人气</th><th class="hide-sm">最近涨停</th><th class="hide-sm">日K趋势</th><th></th></tr></thead>
-    <tbody>${activeEmpty}${rows}${invalidSection}</tbody></table></div>`;
-  $("resultBox").querySelectorAll("tbody tr[data-tx]").forEach((tr) => {
+  const invalidSection = invalidList.length ? `<tr class="invalid-separator"><td colspan="10">暂时失效 ${invalidList.length} 只 · 具有涨停与阶段量价结构，但价格或均线条件失效，不计入六项命中</td></tr>${invalidRows}` : "";
+  const activeEmpty = list.length ? "" : `<tr><td colspan="10" style="text-align:center;color:#71717a;padding:20px">当前无六项命中，以下仅展示暂时失效观察股</td></tr>`;
+  resultBox.innerHTML = `<div style="overflow-x:auto"><table>
+    <thead><tr><th>名称 / 代码</th><th>状态</th><th>最新价 / 强弱</th><th>资金介入度</th><th>信息贴合度</th><th>市场人气</th><th class="hide-sm">30分钟放量价上</th><th class="hide-sm">最近涨停</th><th class="hide-sm">日K趋势</th><th></th></tr></thead>
+    <tbody>${activeEmpty}${rows}${invalidSection}</tbody></table></div>${m30Audit}`;
+  resultBox.querySelectorAll("tbody tr[data-tx]").forEach((tr) => {
     tr.addEventListener("click", (e) => {
       if (e.target.tagName === "A") return;
       window.open("https://gu.qq.com/" + tr.dataset.tx, "_blank");
