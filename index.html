@@ -255,7 +255,7 @@
   </div>
 
   <div class="note">
-    策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日，缩量阶段持续至最新交易日；放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量」。<br><b>状态说明：</b><span style="color:#34d399">启动确认</span>：在满足五项条件的基础上，最新日 K 收盘价高于此前缩量阶段最高价（不含最新日），且最新成交量 ≥ 前一交易日成交量 × 1.2；<span style="color:#fbbf24">继续观察</span>：满足五项条件，但尚未同时出现放量与平台突破；<span style="color:#fb7185">暂时失效</span>：具有 10 日涨停和阶段量价结构，但均线不再多头、收盘未站上 5 日线或未突破最近涨停价，单独列示且不计入五项命中。状态仅用于提示，不构成买卖建议。<br>结果排序：① 状态优先：启动确认排在继续观察之前，暂时失效始终单独置后，不参与命中排序；② 个股强弱：启动确认与继续观察各自按近 10 日涨幅降序，再依次比较近 5 日和当日涨幅，缺失数据排在后面；③ 若上述强弱指标完全相同，再按资金介入度、市场信息贴合度、市场人气排序，随后按最近涨停日期倒序、代码升序。资金介入度优先使用东财当日主力净流入额；字段缺失或接口异常时，先用东财最近资金交易日的主力净流入历史补充，再用新浪最近资金交易日的净流入额补充。东财为“主力净流入”，新浪为“净流入”，两者口径不同、不能混称；资金列及悬停标注实际来源和日期，按金额从大到小并显示净占比。市场信息贴合度仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，鼠标悬停可查看主要计分标题。市场人气采用东方财富人气榜 TOP100，排名越靠前越优先。
+    策略主线：涨停提示资金异动 → 放量交换筹码 → 缩量观察抛压 → 放量突破确认。均线、5 日线、最近涨停价与缩量平台共同约束价格结构；这些属于量价筛选假设，不直接等同于已证实的主力行为。<br>策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日。最新成交量低于前一交易日 × 1.2 时，缩量阶段持续至最新交易日；最新成交量 ≥ 前一交易日 × 1.2 时，最新日作为独立信号日，缩量阶段必须在上一交易日及之前完成，最新量不计入缩量均量。放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量 → 信号日判断」。<br><b>状态说明：</b><span style="color:#34d399">启动确认</span>：在满足五项条件的基础上，最新日 K 收盘价高于此前缩量阶段最高价（不含最新日），且最新成交量 ≥ 前一交易日成交量 × 1.2；<span style="color:#fbbf24">继续观察</span>：满足五项条件，但尚未同时出现放量与平台突破；<span style="color:#fb7185">暂时失效</span>：具有 10 日涨停和阶段量价结构，但均线不再多头、收盘未站上 5 日线或未突破最近涨停价，单独列示且不计入五项命中。状态仅用于提示，不构成买卖建议。<br>结果排序：① 状态优先：启动确认排在继续观察之前，暂时失效始终单独置后，不参与命中排序；② 个股强弱：启动确认与继续观察各自按近 10 日涨幅降序，再依次比较近 5 日和当日涨幅，缺失数据排在后面；③ 若上述强弱指标完全相同，再按资金介入度、市场信息贴合度、市场人气排序，随后按最近涨停日期倒序、代码升序。资金介入度优先使用东财当日主力净流入额；字段缺失或接口异常时，先用东财最近资金交易日的主力净流入历史补充，再用新浪最近资金交易日的净流入额补充。东财为“主力净流入”，新浪为“净流入”，两者口径不同、不能混称；资金列及悬停标注实际来源和日期，按金额从大到小并显示净占比。市场信息贴合度仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，鼠标悬停可查看主要计分标题。市场人气采用东方财富人气榜 TOP100，排名越靠前越优先。
   </div>
 
   <div class="note">
@@ -940,15 +940,15 @@ function setProgress(phase, done, total, hits) {
 }
 
 // 条件⑤：按连续日 K 区间比较阶段均量，不要求单日成交量逐一递增或递减。
-// 放量、缩量阶段均至少 2 日；缩量阶段从放量阶段结束后持续至最新交易日。
-function detectVolumePhases(rows, ztIdx) {
+// 放量、缩量阶段均至少 2 日；endIdx 可排除最新信号日，避免启动量污染缩量均量。
+function detectVolumePhases(rows, ztIdx, endIdx = rows.length - 1) {
   const volAt = (i) => Number(rows[i] && rows[i][5]) || 0;
   const avgRange = (start, end) => {
     let sum = 0;
     for (let i = start; i <= end; i++) sum += volAt(i);
     return sum / (end - start + 1);
   };
-  const surgeStart = ztIdx + 1, lastIdx = rows.length - 1;
+  const surgeStart = ztIdx + 1, lastIdx = endIdx;
   if (ztIdx < 5 || surgeStart + 3 > lastIdx) return null;
   for (let i = ztIdx - 5; i <= lastIdx; i++) if (volAt(i) <= 0) return null;
 
@@ -1047,6 +1047,18 @@ function getSignalState(rows, phase) {
   };
 }
 
+// 最新日明显放量时，把它视为独立信号日：缩量结构必须在此前完成。
+// 破价则启动确认，未破价则保留为“放量待突破”；继续缩量时才把最新日计入缩量阶段。
+function resolveVolumeSignal(rows, ztIdx) {
+  const lastIdx = rows.length - 1;
+  const lastVol = Number(rows[lastIdx] && rows[lastIdx][5]) || 0;
+  const prevVol = Number(rows[lastIdx - 1] && rows[lastIdx - 1][5]) || 0;
+  const volumeUp = prevVol > 0 && lastVol >= prevVol * 1.2;
+  const phase = detectVolumePhases(rows, ztIdx, volumeUp ? lastIdx - 1 : lastIdx);
+  if (!phase) return null;
+  return { phase, signalState: getSignalState(rows, phase) };
+}
+
 function getFailureReasons({ bull, last, ma5, ztPrice }) {
   const reasons = [];
   if (!bull) reasons.push("均线多头破坏");
@@ -1129,9 +1141,10 @@ async function runScan(isAuto) {
           const bull = ma5 > ma10 && ma10 > ma20;
           const failureReasons = getFailureReasons({ bull, last, ma5, ztPrice: c.ztPrice });
 
-          // 条件⑤仍使用原阶段均量算法；仅把通过①⑤但②③④失效的股票单列，不计入命中
+          // 条件⑤先区分最新日是缩量延续还是放量信号，再计算对应阶段；价格或均线失效者仍单列。
           const ztIdx = rows.findIndex((r) => String(r[0]).replaceAll("-", "") === c.lastZT);
-          const volumePhase = detectVolumePhases(rows, ztIdx);
+          const volumeSignal = resolveVolumeSignal(rows, ztIdx);
+          const volumePhase = volumeSignal && volumeSignal.phase;
           const prevClose = closes[closes.length - 2];
           const strength = calcStrength(closes);
           const baseResult = {
@@ -1146,11 +1159,10 @@ async function runScan(isAuto) {
             });
             continue;
           }
-          if (failureReasons.length || !volumePhase) continue;
+          if (failureReasons.length || !volumeSignal) continue;
 
-          const signalState = getSignalState(rows, volumePhase);
           hits++;
-          results.push({ ...baseResult, ...volumePhase, ...signalState });
+          results.push({ ...baseResult, ...volumeSignal.phase, ...volumeSignal.signalState });
         } catch (e) { /* 单票异常跳过 */ } finally {
           done++;
           if (done % 5 === 0 || done === candidates.length)
