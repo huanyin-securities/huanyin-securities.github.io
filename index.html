@@ -1484,7 +1484,7 @@ function findEstablishedLaunchPhase(rows, ztIdx, now = new Date()) {
 function resolveVolumeSignal(rows, ztIdx, now = new Date()) {
   const lastIdx = rows.length - 1;
   const lastVol = Number(rows[lastIdx] && rows[lastIdx][5]) || 0;
-  const prevVol = Number(rows[lastIdx - 1] && rows[lastIdx][5]) || 0;
+  const prevVol = Number(rows[lastIdx - 1] && rows[lastIdx - 1][5]) || 0;
   const volumeUp = prevVol > 0 && lastVol >= prevVol * 1.2;
   const establishedPhase = findEstablishedLaunchPhase(rows, ztIdx, now);
   const phase = establishedPhase || detectVolumePhases(rows, ztIdx, volumeUp ? lastIdx - 1 : lastIdx);
