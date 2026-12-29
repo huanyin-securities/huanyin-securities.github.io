@@ -100,6 +100,11 @@
   .signal.watch { color: #fbbf24; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.3); }
   .signal.fallback { color: #fdba74; background: rgba(249,115,22,.12); border: 1px solid rgba(249,115,22,.35); }
   .signal.invalid { color: #fb7185; background: rgba(244,63,94,.1); border: 1px solid rgba(244,63,94,.3); }
+  .signal.m30-confirmed { color: #34d399; background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,.25); }
+  .signal.m30-trigger { color: #7dd3fc; background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.25); }
+  .signal.m30-extended { color: #fdba74; background: rgba(249,115,22,.08); border: 1px solid rgba(249,115,22,.25); }
+  .signal.m30-watch { color: #fbbf24; background: rgba(251,191,36,.06); border: 1px solid rgba(251,191,36,.2); }
+  .signal.m30-fallback, .signal.m30-unknown { color: #a1a1aa; background: rgba(161,161,170,.06); border: 1px solid rgba(161,161,170,.22); }
   .fallback-row { background: rgba(249,115,22,.025); }
   .invalid-row { background: rgba(244,63,94,.025); }
   .invalid-separator td { padding: 12px; text-align: left !important; color: #fb7185; font-size: 12px;
@@ -235,10 +240,11 @@
       <span style="color:#7dd3fc">盘中触发 <b class="mono" id="stTrigger">0</b></span>
       <span style="color:#fbbf24">继续观察 <b class="mono" id="stWatch">0</b></span>
       <span style="color:#fdba74">突破回落 <b class="mono" id="stFallback">0</b></span>
+      <span style="color:#34d399">30分确认 <b class="mono" id="stM30">0</b></span>
       <span style="color:#7dd3fc">启动前 <b class="mono" id="stPrelaunch">0</b></span>
       <span style="color:#fb7185">暂时失效 <b class="mono" id="stInvalid">0</b></span>
       <span>用时 <b class="mono" id="stTime">--</b> 秒</span>
-      <span style="margin-left:auto">确认优先 · 首次突破与启动位置优先 · 点击行查看个股</span>
+      <span style="margin-left:auto">日线状态优先 · 同状态30分买点优先 · 点击行查看个股</span>
     </div>
   </div>
 
@@ -260,7 +266,7 @@
   </div>
 
   <div class="note">
-    策略主线：涨停提示资金异动 → 放量交换筹码 → 缩量观察抛压 → 放量突破确认。均线、5 日线、最近涨停价与缩量平台共同约束价格结构；这些属于量价筛选假设，不直接等同于已证实的主力行为。<br>策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日。最新成交量低于前一交易日 × 1.2 时，缩量阶段持续至最新交易日；最新成交量 ≥ 前一交易日 × 1.2 时，最新日作为独立信号日，缩量阶段必须在上一交易日及之前完成，最新量不计入缩量均量。放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量 → 信号日判断」。<br><b>状态说明：</b><span style="color:#34d399">启动确认</span>：在满足五项条件的基础上，最新已收盘日 K 收盘价高于此前缩量阶段最高价（不含最新日），且最新成交量 ≥ 前一交易日成交量 × 1.2；<span style="color:#7dd3fc">盘中触发</span>：盘中或日期待核时暂时同时满足放量与破价，只作提示，不计入启动确认；<span style="color:#fbbf24">继续观察</span>：满足五项条件，但尚未同时出现放量与平台突破；<span style="color:#fdba74">突破回落</span>：此前收盘曾突破当时平台，最新价格重新回到该次上破平台之内，不再显示为有效启动；<span style="color:#fb7185">暂时失效</span>：具有 10 日涨停和阶段量价结构，但均线不再多头、收盘未站上 5 日线或未突破最近涨停价，单独列示且不计入五项命中。首次突破是同一缩量阶段内首次同时放量、破价，再次突破是此后再次出现；启动第几日按首次放量突破后的交易日序号计算。曾经成立启动结构后，沿用原结构跟踪后续状态，不借此放宽首次入选条件。状态仅用于提示，不构成买卖建议。<br><b>位置指标：</b>距平台涨幅＝（最新价 ÷ 当前平台 − 1）× 100%，MA5 乖离＝（最新价 ÷ MA5 − 1）× 100%；仅展示位置，不新增价格偏离硬门槛。<br><b>结果排序：</b>① 状态依次按启动确认、盘中触发、继续观察、突破回落，暂时失效始终单独置后；② 启动确认与盘中触发组内依次按首次突破优先、启动第几日升序、距平台涨幅升序；③ 再按近 10 日、近 5 日、当日涨幅降序，缺失数据置后；④ 若上述指标相同，再按资金介入度、市场信息贴合度、市场人气排序，随后按最近涨停日期倒序、代码升序。资金介入度优先使用东财当日主力净流入额；字段缺失或接口异常时，先用东财最近资金交易日的主力净流入历史补充，再用新浪最近资金交易日的净流入额补充。东财为“主力净流入”，新浪为“净流入”，两者口径不同、不能混称；资金列及悬停标注实际来源和日期，按金额从大到小并显示净占比。市场信息贴合度仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，鼠标悬停可查看主要计分标题。市场人气采用东方财富人气榜 TOP100，排名越靠前越优先。
+    策略主线：涨停提示资金异动 → 放量交换筹码 → 缩量观察抛压 → 放量突破确认。均线、5 日线、最近涨停价与缩量平台共同约束价格结构；这些属于量价筛选假设，不直接等同于已证实的主力行为。<br>策略说明：<b>①</b> 回溯近 10 个交易日（16 个自然日）每日涨停池，取出现过涨停收盘的个股；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于 10 天内最近一个涨停日的收盘价（突破最近涨停价）；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日。最新成交量低于前一交易日 × 1.2 时，缩量阶段持续至最新交易日；最新成交量 ≥ 前一交易日 × 1.2 时，最新日作为独立信号日，缩量阶段必须在上一交易日及之前完成，最新量不计入缩量均量。放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量 → 信号日判断」。<br><b>状态说明：</b><span style="color:#34d399">启动确认</span>：在满足五项条件的基础上，最新已收盘日 K 收盘价高于此前缩量阶段最高价（不含最新日），且最新成交量 ≥ 前一交易日成交量 × 1.2；<span style="color:#7dd3fc">盘中触发</span>：盘中或日期待核时暂时同时满足放量与破价，只作提示，不计入启动确认；<span style="color:#fbbf24">继续观察</span>：满足五项条件，但尚未同时出现放量与平台突破；<span style="color:#fdba74">突破回落</span>：此前收盘曾突破当时平台，最新价格重新回到该次上破平台之内，不再显示为有效启动；<span style="color:#fb7185">暂时失效</span>：具有 10 日涨停和阶段量价结构，但均线不再多头、收盘未站上 5 日线或未突破最近涨停价，单独列示且不计入五项命中。首次突破是同一缩量阶段内首次同时放量、破价，再次突破是此后再次出现；启动第几日按首次放量突破后的交易日序号计算。曾经成立启动结构后，沿用原结构跟踪后续状态，不借此放宽首次入选条件。状态仅用于提示，不构成买卖建议。<br><b>位置指标：</b>距平台涨幅＝（最新价 ÷ 当前平台 − 1）× 100%，MA5 乖离＝（最新价 ÷ MA5 − 1）× 100%；不新增五项硬筛选门槛。<br><b>30 分钟买点（辅助层）：</b>仅对五项命中股获取 30 分 K，绝不剔除日线命中。近 2 个交易日内，30 分 K 成交量 ≥ 前 5 根均量 × 1.5，且收阳、收盘高于前一根；开盘及午后首根改用历史同时段最多 5 根均量，减少天然放量干扰。最新 30 分收盘须同时高于最近有效放量 K 收盘价及其之前最多 6 根 K 的最高价，之后每根 30 分收盘均守住平台，并至少有一根后续 K。当前 K 未收盘仅标记“30分盘中触发”，已收盘才标记“30分确认”；突破后收回平台内标记“30分回落”。距日线平台涨幅 &gt; 8% 或 MA5 乖离 &gt; 5% 时标记“30分位置偏高”，不列入买点确认；该限制只影响辅助状态，不影响五项命中。30 分接口异常或日期不一致时显示“30分待核”，不当作不符合。<br><b>结果排序：</b>① 日线状态依次按启动确认、盘中触发、继续观察、突破回落，暂时失效始终单独置后；② 同一日线状态内，30 分状态依次按确认、盘中触发、位置偏高、等待、回落、待核；③ 启动确认与盘中触发组内再依次按首次突破优先、启动第几日升序、距平台涨幅升序；④ 再按近 10 日、近 5 日、当日涨幅降序，缺失数据置后；⑤ 若上述指标相同，再按资金介入度、市场信息贴合度、市场人气排序，随后按最近涨停日期倒序、代码升序。资金介入度优先使用东财当日主力净流入额；字段缺失或接口异常时，先用东财最近资金交易日的主力净流入历史补充，再用新浪最近资金交易日的净流入额补充。东财为“主力净流入”，新浪为“净流入”，两者口径不同、不能混称；资金列及悬停标注实际来源和日期，按金额从大到小并显示净占比。市场信息贴合度仅分析近 7 天政策、产业和行业相关公开资讯标题与摘要，须与个股或所属行业明确关联，再按利好、利空方向进行规则评分；资金流向、龙虎榜、均线与盘面快评等纯交易资讯，以及募集资金、上市申请、关联交易等常规公司公告和泛公告合辑不计入，鼠标悬停可查看主要计分标题。市场人气采用东方财富人气榜 TOP100，排名越靠前越优先。
   </div>
 
   <div class="note">
@@ -298,6 +304,22 @@ async function fetchDaily(tx) {
     } catch (e) { lastErr = e; }
   }
   throw lastErr || new Error("日K数据源全部不可用");
+}
+// 30 分钟 K 只用于五项命中后的买点确认，不参与初筛；主源异常时自动切换。
+const M30_SOURCES = [
+  (tx) => `https://proxy.finance.qq.com/ifzqgtimg/appstock/app/kline/mkline?param=${tx},m30,,48`,
+  (tx) => `https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=${tx},m30,,48`,
+];
+async function fetchM30(tx) {
+  let lastErr;
+  for (const source of M30_SOURCES) {
+    try {
+      const d = await getJSON(source(tx));
+      const rows = ((d.data || {})[tx] || {}).m30;
+      if (rows && rows.length >= 9) return rows;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("30分钟K线数据源全部不可用");
 }
 // 东财人气榜（市场热度）：每次扫描取 TOP100，rk 越小热度越高
 const RANK_URL = "https://emappdata.eastmoney.com/stockrank/getAllCurrentList";
@@ -726,14 +748,16 @@ const compareStockStrength = (a, b) =>
   descMissingLast(a, b, "ret5") ||
   descMissingLast(a, b, "pct");
 const signalOrder = (r) => ({ launch: 0, trigger: 1, watch: 2, fallback: 3 })[r.signal] ?? 4;
+const m30Order = (r) => ({ confirmed: 0, trigger: 1, extended: 2, watch: 3, fallback: 4, unknown: 5 })[r.m30State] ?? 5;
 const isBreakoutSignal = (r) => r.signal === "launch" || r.signal === "trigger";
 const compareLaunchPosition = (a, b) =>
   (({ first: 0, repeat: 1 })[a.breakoutKind] ?? 2) - (({ first: 0, repeat: 1 })[b.breakoutKind] ?? 2) ||
   ascMissingLast(a, b, "launchDay") ||
   ascMissingLast(a, b, "platformPremium");
-// 收盘确认优先于盘中触发、继续观察和突破回落；确认/触发组内先看启动新鲜度与位置。
+// 日线状态优先；同一日线状态内先比较30分钟买点，再看启动新鲜度、位置与个股强弱。
 const compareActiveResults = (a, b) =>
   signalOrder(a) - signalOrder(b) ||
+  m30Order(a) - m30Order(b) ||
   (isBreakoutSignal(a) && isBreakoutSignal(b) ? compareLaunchPosition(a, b) : 0) ||
   compareStockStrength(a, b) ||
   descMissingLast(a, b, "fundAmount") ||
@@ -823,7 +847,6 @@ async function fetchCapitalMap(list) {
   }));
   return map;
 }
-
 // 政策/行业信息贴合度：根据公开资讯标题与摘要做可解释的规则评分，不使用资讯总数代替利好度
 const POLICY_RE = /(政策|国务院|中共中央|发改委|工信部|财政部|央行|证监会|商务部|科技部|住建部|交通运输部|国家能源局|国家数据局|国家税务总局|海关总署|省政府|市政府|部委|规划|指导意见|实施方案|工作方案|行动计划|条例|试点|批复|补贴|补助|减税|免税|降费|降准|降息|专项资金|政府采购|放宽|放开|开放融合|印发)/;
 const POLICY_STRONG_RE = /(国务院|中共中央|发改委|工信部|财政部|央行|证监会|商务部|科技部|住建部|交通运输部|国家能源局|国家数据局|国家税务总局|海关总署|省政府|市政府|部委|规划|指导意见|实施方案|工作方案|行动计划|条例|试点|批复|补贴|补助|减税|免税|降费|降准|降息|专项资金|政府采购|放宽|放开|开放融合|印发)/;
@@ -1019,6 +1042,117 @@ function getDailyKState(rawDate, now = new Date()) {
   } catch (e) {
     return { date, state: "unknown", label: "时区待核" };
   }
+}
+
+/* ---------- 30 分钟买点辅助层：只标记与排序，不改变五项命中 ---------- */
+const M30_VOLUME_THRESHOLD = 1.5;
+const M30_MAX_PLATFORM_PREMIUM = 8;
+const M30_MAX_MA5_BIAS = 5;
+const m30Unknown = (detail) => ({
+  m30State: "unknown", m30Label: "30分待核", m30Detail: detail,
+  m30SignalTime: "", m30VolumeRatio: null, m30Close: null,
+  m30PlatformHigh: null, m30HoldBars: null, m30PriceExtended: false,
+});
+function getM30BarState(rawTime, now = new Date()) {
+  const match = String(rawTime || "").match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+  if (!match) return "unknown";
+  const day = getDailyKState(`${match[1]}-${match[2]}-${match[3]}`, now);
+  if (day.state === "closed") return "closed";
+  if (day.state !== "live") return "unknown";
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(now);
+    const hour = Number(parts.find((x) => x.type === "hour").value);
+    const minute = Number(parts.find((x) => x.type === "minute").value);
+    return hour * 60 + minute >= Number(match[4]) * 60 + Number(match[5]) ? "closed" : "live";
+  } catch (e) { return "unknown"; }
+}
+function getM30Signal(rawRows, daily = {}, now = new Date()) {
+  if (!Array.isArray(rawRows) || !rawRows.length) return m30Unknown("30分K线暂不可用，不影响五项命中");
+  const rows = rawRows.map((r) => ({
+    time: String(r[0] || ""), open: Number(r[1]), close: Number(r[2]),
+    high: Number(r[3]), low: Number(r[4]), volume: Number(r[5]),
+  })).filter((r) => /^\d{12}$/.test(r.time) && r.volume > 0 &&
+    [r.open, r.close, r.high, r.low].every(Number.isFinite));
+  if (rows.length < 9) return m30Unknown("30分K线不足，等待数据补齐");
+  const latest = rows[rows.length - 1];
+  const latestDate = latest.time.slice(0, 8);
+  const dailyDate = String(daily.kDate || "").replaceAll("-", "");
+  if (dailyDate && latestDate !== dailyDate) return m30Unknown(`30分数据日期 ${latestDate} 与日K ${dailyDate} 不一致`);
+  const recentDates = [...new Set(rows.map((r) => r.time.slice(0, 8)))].sort().slice(-2);
+  const recent = new Set(recentDates);
+  let signal = null;
+  for (let i = 1; i < rows.length; i++) {
+    const bar = rows[i];
+    if (!recent.has(bar.time.slice(0, 8))) continue;
+    const clock = bar.time.slice(8);
+    // 开盘及午后首根K与历史同时段比较，避免把天然放量误判为资金异动。
+    const sessionOpen = clock === "1000" || clock === "1330";
+    const baseline = sessionOpen
+      ? rows.slice(0, i).filter((x) => x.time.slice(8) === clock).slice(-5)
+      : rows.slice(Math.max(0, i - 5), i);
+    if (baseline.length < (sessionOpen ? 3 : 5)) continue;
+    const baseAvg = baseline.reduce((sum, x) => sum + x.volume, 0) / baseline.length;
+    const volumeRatio = baseAvg > 0 ? bar.volume / baseAvg : null;
+    const previousClose = rows[i - 1].close;
+    if (!(volumeRatio >= M30_VOLUME_THRESHOLD && bar.close > bar.open && bar.close > previousClose)) continue;
+    const prior = rows.slice(Math.max(0, i - 6), i);
+    if (prior.length < 3) continue;
+    const platformHigh = Math.max(...prior.map((x) => x.high));
+    signal = { index: i, ...bar, volumeRatio, baseAvg, platformHigh };
+  }
+  if (!signal) return {
+    ...m30Unknown(""), m30State: "watch", m30Label: "30分等待",
+    m30Detail: "近2个交易日未出现有效30分放量走强", m30Close: latest.close,
+  };
+  const after = rows.slice(signal.index + 1);
+  const common = {
+    m30SignalTime: signal.time, m30VolumeRatio: signal.volumeRatio,
+    m30Close: latest.close, m30SignalClose: signal.close,
+    m30PlatformHigh: signal.platformHigh,
+  };
+  if (!after.length) return {
+    ...common, m30State: "watch", m30Label: "30分等待",
+    m30Detail: `放量K ${signal.time.slice(8)} 已形成，等待后续K线站上其收盘价 ${signal.close.toFixed(2)}`,
+    m30HoldBars: 0, m30PriceExtended: false,
+  };
+  const aboveNow = latest.close > signal.close && latest.close > signal.platformHigh;
+  const everAbove = after.some((x) => x.close > signal.close && x.close > signal.platformHigh);
+  const holding = after.every((x) => x.close > signal.platformHigh);
+  const holdBars = after.filter((x) => x.close > signal.platformHigh).length;
+  const platformPremium = Number(daily.platformPremium);
+  const ma5Bias = Number(daily.ma5Bias);
+  const extended = (Number.isFinite(platformPremium) && platformPremium > M30_MAX_PLATFORM_PREMIUM) ||
+    (Number.isFinite(ma5Bias) && ma5Bias > M30_MAX_MA5_BIAS);
+  if (everAbove && latest.close <= signal.platformHigh) return {
+    ...common, m30State: "fallback", m30Label: "30分回落",
+    m30Detail: `突破后最新30分收盘回到平台 ${signal.platformHigh.toFixed(2)} 内，等待新结构`,
+    m30HoldBars: holdBars, m30PriceExtended: extended,
+  };
+  if (aboveNow && holding) {
+    if (extended) return {
+      ...common, m30State: "extended", m30Label: "30分位置偏高",
+      m30Detail: `30分结构成立，但距日线平台或MA5过远；仅提示，不列入买点确认`,
+      m30HoldBars: holdBars, m30PriceExtended: true,
+    };
+    const barState = getM30BarState(latest.time, now);
+    if (barState === "unknown") return m30Unknown("30分K线时点待核，暂不确认买点");
+    const confirmed = barState === "closed";
+    return {
+      ...common, m30State: confirmed ? "confirmed" : "trigger",
+      m30Label: confirmed ? "30分确认" : "30分盘中触发",
+      m30Detail: `${confirmed ? "30分收盘" : "盘中暂"}站上放量K ${signal.close.toFixed(2)} 与平台 ${signal.platformHigh.toFixed(2)} · 放量 ${signal.volumeRatio.toFixed(2)}× · 保持 ${holdBars} 根${confirmed ? "" : "，等待收盘"}`,
+      m30HoldBars: holdBars, m30PriceExtended: false,
+    };
+  }
+  return {
+    ...common, m30State: "watch", m30Label: "30分等待",
+    m30Detail: !holding
+      ? "突破后曾有30分收盘跌回平台，等待新的放量结构"
+      : `最新30分收盘 ${latest.close.toFixed(2)} 尚未同时高于放量K ${signal.close.toFixed(2)} 与平台 ${signal.platformHigh.toFixed(2)}`,
+    m30HoldBars: holdBars, m30PriceExtended: extended,
+  };
 }
 
 // 启动前观察只改变展示，不改变五项命中、启动确认及其排序。
@@ -1252,11 +1386,24 @@ async function runScan(isAuto) {
     await Promise.all(Array.from({ length: 5 }, worker));
     if (cancelFlag) return finish();
 
-    // 状态优先；确认／触发组内先比较首次突破、启动第几日与距平台涨幅，再比较个股强弱，最后比较资金、资讯和人气
-    $("statusTxt").textContent = results.length ? "正在汇总资金、政策行业消息和人气…" : "";
+    // 日线状态优先；同状态内依次比较30分买点、启动位置、个股强弱，最后比较资金、资讯和人气。
+    $("statusTxt").textContent = results.length ? "正在汇总30分买点、资金、政策行业消息和人气…" : "";
     const capitalPromise = fetchCapitalMap(results).catch(() => new Map());
     const rankMap = await rankPromise;
     const capitalMap = await capitalPromise;
+    const m30Queue = [...results];
+    await Promise.all(Array.from({ length: Math.min(4, m30Queue.length) }, async () => {
+      while (m30Queue.length && !cancelFlag) {
+        const r = m30Queue.shift();
+        try {
+          const rows = await fetchM30(txCode(r));
+          Object.assign(r, getM30Signal(rows, r));
+        } catch (e) {
+          Object.assign(r, m30Unknown("30分接口暂不可用，不影响五项命中"));
+        }
+      }
+    }));
+    if (cancelFlag) return finish();
     for (const r of results) {
       r.rk = rankMap ? (rankMap.get(r.code) || 0) : 0;
       const fund = capitalMap.get(r.code);
@@ -1331,10 +1478,10 @@ function savePrelaunchSnapshot(candidates, tradingDate) {
   try {
     const store = readPrelaunchSnapshots();
     store[tradingDate] = {
-      version: 2,
+      version: 3,
       tradingDate,
       savedAt: new Date().toISOString(),
-      note: "启动前观察为研究快照，不属于启动确认，不代表必然启动。成交量保留日K数据源原值。",
+      note: "启动前观察与30分买点均为研究快照，不属于日线启动确认，不代表必然启动。成交量保留数据源原值。", 
       rows: candidates.map(({ r, state }) => ({
         code: r.code, name: r.name, tx: txCode(r), prelaunchState: state.key,
         price: r.price, pct: r.pct, ret10: r.ret10, ret5: r.ret5,
@@ -1345,6 +1492,11 @@ function savePrelaunchSnapshot(candidates, tradingDate) {
         priceBreak: r.priceBreak, volumeUp: r.volumeUp, volumeRatio: r.volumeRatio,
         lastVol: r.lastVol, prevVol: r.prevVol, requiredVolume: r.requiredVolume,
         kDate: r.kDate, kBarState: r.kBarState, kBarLabel: r.kBarLabel,
+        m30State: r.m30State, m30Label: r.m30Label, m30Detail: r.m30Detail,
+        m30SignalTime: r.m30SignalTime, m30VolumeRatio: r.m30VolumeRatio,
+        m30Close: r.m30Close, m30SignalClose: r.m30SignalClose,
+        m30PlatformHigh: r.m30PlatformHigh, m30HoldBars: r.m30HoldBars,
+        m30PriceExtended: r.m30PriceExtended,
         lastZT: r.lastZT, ztPrice: r.ztPrice,
         surgeCnt: r.surgeCnt, shrinkCnt: r.shrinkCnt,
         surgeRatio: r.surgeRatio, shrinkRatio: r.shrinkRatio,
@@ -1442,6 +1594,7 @@ function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], 
   $("stTrigger").textContent = list.filter((r) => r.signal === "trigger").length;
   $("stWatch").textContent = list.filter((r) => r.signal === "watch").length;
   $("stFallback").textContent = list.filter((r) => r.signal === "fallback").length;
+  $("stM30").textContent = list.filter((r) => r.m30State === "confirmed").length;
   $("stInvalid").textContent = invalidList.length;
   $("stTime").textContent = secs;
   renderPrelaunch(list, tradingDate);
@@ -1461,9 +1614,12 @@ function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], 
     const launchMeta = r.launchDate && r.launchDay != null
       ? `<br><span class="sub mono" style="color:#7dd3fc">${r.breakoutKind === "first" ? "首次突破" : r.breakoutKind === "repeat" ? "再次突破" : "首次启动"} ${esc(r.launchDate.slice(5))} · 启动第${r.launchDay}日</span>`
       : "";
-    return `<tr class="${r.signal === "fallback" ? "fallback-row" : ""}" data-tx="${tx}" data-name="${esc(r.name)}" data-signal="${r.signal}" data-breakout-kind="${r.breakoutKind || ""}" data-launch-day="${r.launchDay == null ? "" : r.launchDay}" data-platform-premium="${r.platformPremium == null ? "" : r.platformPremium}" data-ret10="${r.ret10 == null ? "" : r.ret10}" data-ret5="${r.ret5 == null ? "" : r.ret5}">
+    const m30State = r.m30State || "unknown";
+    const m30Label = r.m30Label || "30分待核";
+    const m30Detail = r.m30Detail || "30分数据尚未加载，不影响五项命中";
+    return `<tr class="${r.signal === "fallback" ? "fallback-row" : ""}" data-tx="${tx}" data-name="${esc(r.name)}" data-signal="${r.signal}" data-m30-state="${m30State}" data-breakout-kind="${r.breakoutKind || ""}" data-launch-day="${r.launchDay == null ? "" : r.launchDay}" data-platform-premium="${r.platformPremium == null ? "" : r.platformPremium}" data-ret10="${r.ret10 == null ? "" : r.ret10}" data-ret5="${r.ret5 == null ? "" : r.ret5}">
       <td><span class="nm">${esc(r.name)}</span>${r.lbc >= 2 ? `<span class="lb">${r.lbc} 连板</span>` : ""}<br><span class="cd mono">${r.code}</span></td>
-      <td><span class="signal ${r.signal}">${r.signalLabel}</span><br><span class="sub" style="color:#a1a1aa" title="${esc(r.signalDetail)}">${esc(r.signalDetail)}</span>${launchMeta}</td>
+      <td><span class="signal ${r.signal}">${r.signalLabel}</span> <span class="signal m30-${m30State}">${esc(m30Label)}</span><br><span class="sub" style="color:#a1a1aa" title="${esc(r.signalDetail)}">${esc(r.signalDetail)}</span><br><span class="sub" style="color:#7dd3fc" title="${esc(m30Detail)}">${esc(m30Detail)}</span>${launchMeta}</td>
       <td title="距平台涨幅＝最新价÷当前平台−1；MA5乖离＝最新价÷MA5−1；个股强弱依次比较近10日、近5日和当日涨幅"><span class="mono ${cls(r.pct)}">${r.price.toFixed(2)}</span><br><span class="sub mono ${cls(r.pct)}">${sgn(r.pct)}%</span><br><span class="sub mono" style="color:#7dd3fc">平台 ${sgn(r.platformPremium)}% · M5 ${sgn(r.ma5Bias)}%</span><br><span class="sub mono" style="color:#a1a1aa">10日 ${sgn(r.ret10)}% · 5日 ${sgn(r.ret5)}%</span></td>
       <td title="${esc(r.fundAmount == null ? "资金数据暂缺" : r.fundSource)}"><span class="mono ${cls(r.fundAmount)}" style="font-weight:700">${fmtMoney(r.fundAmount)}</span><br><span class="sub mono" style="color:#71717a">${r.fundAmount == null ? "资金暂缺" : `净比 ${sgn(r.fundRatio)}%`}</span>${r.fundAmount == null ? "" : `<br><span class="sub" style="color:#71717a">${fundOrigin}${fundDateLabel ? " · " + fundDateLabel : ""}</span>`}</td>
       <td title="${esc(`${r.industry ? "所属行业：" + r.industry + "\n" : ""}${infoDetail}`)}"><span class="mono" style="color:${infoColor};font-weight:700">${r.infoScore == null ? "--" : `${r.infoScore > 0 ? "+" : ""}${r.infoScore} 分`}</span><br><span class="sub" style="color:#71717a">${r.infoScore == null ? "信息暂缺" : `政策 ${r.policyCount} · 行业 ${r.industryCount}`}</span></td>
@@ -1489,7 +1645,7 @@ function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], 
   const invalidSection = invalidList.length ? `<tr class="invalid-separator"><td colspan="9">暂时失效 ${invalidList.length} 只 · 具有涨停与阶段量价结构，但价格或均线条件失效，不计入五项命中</td></tr>${invalidRows}` : "";
   const activeEmpty = list.length ? "" : `<tr><td colspan="9" style="text-align:center;color:#71717a;padding:20px">当前无五项命中，以下仅展示暂时失效观察股</td></tr>`;
   $("resultBox").innerHTML = `<div style="overflow-x:auto"><table>
-    <thead><tr><th>名称 / 代码</th><th>状态 / 启动时点</th><th>最新价 / 位置 / 强弱</th><th>资金介入度</th><th>信息贴合度</th><th>市场人气</th><th class="hide-sm">最近涨停</th><th class="hide-sm">日K趋势</th><th></th></tr></thead>
+    <thead><tr><th>名称 / 代码</th><th>日线状态 / 30分买点</th><th>最新价 / 位置 / 强弱</th><th>资金介入度</th><th>信息贴合度</th><th>市场人气</th><th class="hide-sm">最近涨停</th><th class="hide-sm">日K趋势</th><th></th></tr></thead>
     <tbody>${activeEmpty}${rows}${invalidSection}</tbody></table></div>`;
   $("resultBox").querySelectorAll("tbody tr[data-tx]").forEach((tr) => {
     tr.addEventListener("click", (e) => {
