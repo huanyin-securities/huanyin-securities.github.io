@@ -305,7 +305,7 @@
         <section class="pool-panel" id="mainPool"><div class="pool-hd"><div><span class="pool-title">左侧 · 10日正式池</span><span class="pool-subtitle">最近第 1–10 个交易日涨停 · 五项硬筛 · 独立30分辅助</span></div><span class="pool-count mono" id="mainPoolCount">等待扫描</span></div><div class="pool-empty">📡 点击「开始扫描」<br>筛选最近 10 个交易日内有涨停且满足五项条件的个股</div></section>
         <section class="pool-panel" id="extendedPool"><div class="pool-hd"><div><span class="pool-title">右侧 · 20日扩展池</span><span class="pool-subtitle">最近第 11–20 个交易日涨停 · 同一五项硬筛 · 不与左池重复</span></div><span class="pool-count mono" id="extendedPoolCount">等待扫描</span></div><div class="pool-empty">🛰️ 与左池同步扫描<br>补充第 11–20 日涨停且满足同一五项条件的个股</div></section>
       </div>
-      <div style="padding:10px 14px;border-top:1px solid #27272a;font-size:11px;color:#52525b">涨停池：东方财富 · K 线：腾讯 · 浏览器直连，无需服务器 · 全市场双池扫描约需 2–5 分钟</div>
+      <div style="padding:10px 14px;border-top:1px solid #27272a;font-size:11px;color:#52525b">涨停池：东方财富 / 同花顺 · K 线：腾讯 / 新浪 · 北交所自动回补 · 浏览器直连，无需服务器 · 全市场双池扫描约需 2–5 分钟</div>
     </div>
   </div>
 
@@ -324,7 +324,7 @@
 
   <div class="note">
     策略主线：涨停提示资金异动 → 放量交换筹码 → 缩量观察抛压 → 放量突破确认。均线、5 日线、最近涨停价与缩量平台共同约束价格结构；这些属于量价筛选假设，不直接等同于已证实的主力行为。<br>
-    <b>五项硬筛（保持不变）：</b><b>①</b> 回溯近 20 个交易日（40 个自然日）每日涨停池，按每只股票最近一次涨停收盘日期拆分：左侧正式池为最近第 1–10 个交易日，右侧扩展池为最近第 11–20 个交易日；同一股票只进入一池，不重复；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于其最近一个涨停日的收盘价；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日。最新成交量低于前一交易日 × 1.2 时，缩量阶段持续至最新交易日；最新成交量 ≥ 前一交易日 × 1.2 时，最新日作为独立信号日，缩量阶段必须在上一交易日及之前完成，最新量不计入缩量均量。放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量 → 信号日判断」。<br>
+    <b>五项硬筛（保持不变）：</b><b>①</b> 以上证指数日 K 为交易日锚点，逐日合并最近 20 个真实交易日的多源涨停池，按每只股票最近一次涨停收盘日期拆分：左侧正式池为最近第 1–10 个交易日，右侧扩展池为最近第 11–20 个交易日；同一股票只进入一池，不重复；<b>②</b> 日 K 均线呈多头排列（MA5 &gt; MA10 &gt; MA20）；<b>③</b> 日 K 收盘价站上 5 日均线（收盘 &gt; MA5）；<b>④</b> 当前股价高于其最近一个涨停日的收盘价；<b>⑤</b> 以最近一个涨停日的次日为放量阶段起点，自动划分随后连续的放量、缩量两个阶段，两阶段均至少 2 个交易日。最新成交量低于前一交易日 × 1.2 时，缩量阶段持续至最新交易日；最新成交量 ≥ 前一交易日 × 1.2 时，最新日作为独立信号日，缩量阶段必须在上一交易日及之前完成，最新量不计入缩量均量。放量阶段的日平均成交量 ≥ 涨停前 5 个交易日日平均成交量（不含涨停日）× 1.5，随后缩量阶段的日平均成交量 ≤ 放量阶段日平均成交量 × 60%。仅比较两个阶段的整体均量，不要求每根日 K 逐日增量或逐日减量，即「涨停 → 阶段放量 → 阶段缩量 → 信号日判断」。<br>
     <b>日线状态：</b><span style="color:#34d399">启动确认</span>指最新已收盘日 K 收盘价高于此前缩量阶段最高价（不含最新日），且最新成交量 ≥ 前一交易日 × 1.2；<span style="color:#7dd3fc">盘中触发</span>只作未收盘提示；<span style="color:#fbbf24">继续观察</span>指尚未同时放量与破价；<span style="color:#fdba74">突破回落</span>指此前收盘上破后重新回到该次平台内；<span style="color:#fb7185">暂时失效</span>指具有窗口内涨停与阶段量价结构，但价格或均线条件失效，不计入五项命中。首次突破、再次突破及启动第几日均按同一缩量结构计算，不用后续状态放宽首次入选条件。<br>
     <b>位置与参考失效位：</b>距平台涨幅＝（最新价 ÷ 当前平台 − 1）× 100%，MA5 乖离＝（最新价 ÷ MA5 − 1）× 100%；另展示当前突破平台、缩量区间最低价、现价距缩量低点百分比及 MA5 / MA10。它们只用于观察结构风险，不是自动卖出指令，不新增五项硬筛选门槛。<br>
     <b>突破质量（辅助）：</b>仅对启动确认和盘中触发计算。上影线 ≥ 2% 或收盘位置 &lt; 60% 为长上影分歧；量比 ≥ 2.5 为巨量分歧，两者同时出现为巨量长上影；量比 ≤ 2 且收盘位置 ≥ 70% 为温和突破，其余为放量突破。质量只影响同组次级排序，不淘汰股票。<br>
@@ -354,8 +354,26 @@ const DAY_SOURCES = [
   (tx) => ({ url: `https://proxy.finance.qq.com/ifzqgtimg/appstock/app/kline/kline?param=${tx},day,,,40`, keys: ["day"] }),
   (tx) => ({ url: `https://ifzq.gtimg.cn/appstock/app/fqkline/get?param=${tx},day,,,40,qfq`, keys: ["qfqday", "day"] }),
 ];
+let sinaDailySeq = 0;
+// 腾讯部分北交所代码只返回一根日 K；新浪 JSONP 可补齐历史，成交量沿用新浪原值，阶段比值不受影响。
+function fetchSinaDaily(tx) {
+  return new Promise((resolve, reject) => {
+    const name = `__hySinaDaily_${Date.now()}_${++sinaDailySeq}`;
+    const script = document.createElement("script");
+    const cleanup = () => { clearTimeout(timer); script.remove(); delete window[name]; };
+    const timer = setTimeout(() => { cleanup(); reject(new Error("新浪日K超时")); }, 15000);
+    window[name] = (data) => {
+      cleanup();
+      if (!Array.isArray(data)) { reject(new Error("新浪日K格式异常")); return; }
+      resolve(data.map((x) => [x.day, x.open, x.close, x.high, x.low, Number(x.volume) || 0]));
+    };
+    script.onerror = () => { cleanup(); reject(new Error("新浪日K请求失败")); };
+    script.src = `https://quotes.sina.cn/cn/api/jsonp_v2.php/${name}/CN_MarketDataService.getKLineData?symbol=${tx}&scale=240&ma=no&datalen=40`;
+    document.head.appendChild(script);
+  });
+}
 async function fetchDaily(tx) {
-  let lastErr;
+  let lastErr, shortRows = [];
   for (const src of DAY_SOURCES) {
     try {
       const def = src(tx);
@@ -363,11 +381,118 @@ async function fetchDaily(tx) {
       const node = (d.data || {})[tx] || {};
       for (const k of def.keys) {
         const rows = node[k];
-        if (rows && rows.length >= 6) return rows;
+        if (rows && rows.length >= 20) return rows;
+        if (rows && rows.length > shortRows.length) shortRows = rows;
       }
     } catch (e) { lastErr = e; }
   }
+  try {
+    const rows = await fetchSinaDaily(tx);
+    if (rows.length >= 20) return rows;
+    if (rows.length > shortRows.length) shortRows = rows;
+  } catch (e) { lastErr = e; }
+  if (shortRows.length) return shortRows;
   throw lastErr || new Error("日K数据源全部不可用");
+}
+
+// 东财历史涨停池保留期有限；每个真实交易日合并东财与同花顺，避免把接口空池误判为当日零涨停。
+const THS_LIMIT_UP_FIELDS = "199112,10,9001,330323,330324,330325,9002,330329,133971,133970,1968584,3475914,9003,9004";
+async function fetchThsLimitUpPool(dt) {
+  let page = 1, pages = 1;
+  const info = [];
+  while (page <= pages) {
+    const url = `https://data.10jqka.com.cn/dataapi/limit_up/limit_up_pool?page=${page}&limit=200&field=${THS_LIMIT_UP_FIELDS}&filter=HS,GEM2STAR&order_field=330324&order_type=0&date=${dt}`;
+    const resp = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!resp.ok) throw new Error("同花顺涨停池 HTTP " + resp.status);
+    const data = await resp.json();
+    if (data.status_code !== 0 || !data.data || !Array.isArray(data.data.info)) throw new Error(data.status_msg || "同花顺涨停池格式异常");
+    info.push(...data.data.info);
+    pages = Math.max(1, Number(data.data.page && data.data.page.count) || 1);
+    const total = Number(data.data.page && data.data.page.total) || 0;
+    if (page === pages && info.length !== total) throw new Error("同花顺涨停池分页不完整");
+    page++;
+  }
+  return info.filter((x) => x.code && x.name && Number(x.latest) > 0).map((x) => ({
+    c: String(x.code), n: String(x.name), m: String(x.code).startsWith("6") ? 1 : 0,
+    p: Math.round(Number(x.latest) * 1000),
+    lbc: x.high_days === "首板" ? 1 : Number((String(x.high_days || "").match(/(\d+)天(\d+)板/) || [])[2]) || 1,
+  }));
+}
+async function fetchSinaStockList(node) {
+  const base = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.";
+  const total = Number(await getJSON(base + `getHQNodeStockCount?callback=cb&node=${node}`));
+  if (!Number.isInteger(total) || total < 1 || total > 10000) throw new Error("股票清单数量异常");
+  const stocks = [];
+  for (let page = 1; page <= Math.ceil(total / 100); page++) {
+    const rows = await getJSON(base + `getHQNodeData?callback=cb&page=${page}&num=100&sort=symbol&asc=1&node=${node}`);
+    if (!Array.isArray(rows) || !rows.length) throw new Error("股票清单分页不完整");
+    stocks.push(...rows);
+  }
+  if (stocks.length !== total) throw new Error("股票清单数量不一致");
+  return stocks;
+}
+// 同花顺公开池不含北交所；仅在东财为空的日期用新浪全量北交所日 K 回补，避免长期窗口再次缺段。
+async function fetchBJLimitUps(dates) {
+  const targetDates = new Set(dates), pools = new Map(dates.map((dt) => [dt, []])), warnings = [];
+  const stocks = await fetchSinaStockList("hs_bjs");
+  const queue = [...stocks];
+  await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
+    while (queue.length) {
+      const stock = queue.shift();
+      try {
+        const rows = await fetchSinaDaily(stock.symbol);
+        const isLimit = (row, prev) => {
+          if (!row || !prev || /ST/i.test(stock.name || "")) return false;
+          const prevClose = Number(prev[2]), close = Number(row[2]), high = Number(row[3]);
+          return prevClose > 0 && Math.abs(close - Math.round(prevClose * 1.3 * 100) / 100) < 0.0001 && Math.abs(high - close) < 0.0001;
+        };
+        for (let i = 1; i < rows.length; i++) {
+          const dt = String(rows[i][0] || "").replaceAll("-", "");
+          if (!targetDates.has(dt) || !isLimit(rows[i], rows[i - 1])) continue;
+          let lbc = 1;
+          for (let j = i - 1; j > 0 && isLimit(rows[j], rows[j - 1]); j--) lbc++;
+          pools.get(dt).push({ c: stock.code, n: stock.name, m: 0, p: Math.round(Number(rows[i][2]) * 1000), lbc });
+        }
+      } catch (e) { warnings.push(`北交所 ${stock.code} 日K失败`); }
+    }
+  }));
+  return { pools, warnings };
+}
+async function fetchLimitUpPools(dates) {
+  const poolResp = [], warnings = [], queue = [...dates];
+  await Promise.all(Array.from({ length: Math.min(5, queue.length) }, async () => {
+    while (queue.length) {
+      const dt = queue.shift();
+      let emPool = [], thsPool = [];
+      try {
+        const d = await getJSON(ZT_URL(dt));
+        emPool = ((d.data && d.data.pool) || []).filter((p) => p.c && p.n);
+      } catch (e) { warnings.push(`${dt} 东财涨停池失败`); }
+      try { thsPool = await fetchThsLimitUpPool(dt); }
+      catch (e) { warnings.push(`${dt} 同花顺涨停池失败`); }
+      const merged = new Map();
+      for (const p of emPool) merged.set(p.c, p);
+      for (const p of thsPool) if (!merged.has(p.c)) merged.set(p.c, p);
+      poolResp.push({ dt, pool: [...merged.values()], emEmpty: emPool.length === 0 });
+    }
+  }));
+  const missingBJDates = poolResp.filter((r) => r.emEmpty).map((r) => r.dt);
+  if (missingBJDates.length) {
+    try {
+      const { pools, warnings: bjWarnings } = await fetchBJLimitUps(missingBJDates);
+      warnings.push(...bjWarnings);
+      for (const r of poolResp) {
+        if (!pools.has(r.dt)) continue;
+        const merged = new Map(r.pool.map((p) => [p.c, p]));
+        for (const p of pools.get(r.dt)) if (!merged.has(p.c)) merged.set(p.c, p);
+        r.pool = [...merged.values()];
+      }
+    } catch (e) { warnings.push("北交所历史涨停回补失败"); }
+  }
+  poolResp.sort((a, b) => dates.indexOf(a.dt) - dates.indexOf(b.dt));
+  const emptyDays = poolResp.filter((r) => !r.pool.length).map((r) => r.dt);
+  if (emptyDays.length) throw new Error(`交易日涨停池为空：${emptyDays.join("、")}；为避免漏判已停止扫描`);
+  return { poolResp, warnings };
 }
 // 30 分钟 K 只用于五项命中后的买点确认，不参与初筛；主源异常时自动切换。
 const M30_SOURCES = [
@@ -1527,33 +1652,20 @@ async function runScan(isAuto) {
   const industryPromise = ensureIndustryData().catch(() => industryCache); // 行业接口失败只令共振待核，不影响扫描
 
   try {
-    // 阶段 1：涨停池聚合
-    const dates = lastNDates(POOL_DAYS);
-    const poolResp = [];
-    let ztDone = 0;
-    await Promise.all(dates.map(async (dt) => {
-      try {
-        const d = await getJSON(ZT_URL(dt));
-        const pool = ((d.data && d.data.pool) || []).filter((p) => p.c && p.n);
-        // 非交易日请求会回退到最近交易日，同一实际交易日返回内容一致，用内容指纹分组
-        const hash = pool.length + ":" + pool.map((p) => p.c + "." + p.p).join(",");
-        poolResp.push({ dt, pool, hash });
-      } catch (e) { /* 非交易日或网络异常，跳过 */ }
-      ztDone++;
-      setProgress(`正在汇总涨停池（近 20 个交易日，拆分左右双池）…`, ztDone, dates.length, 0);
-    }));
-
-    if (cancelFlag) return finish();
-    // 指数日K用于识别开盘前尚未形成日K的当日空池，避免把当日或第11个交易日误计入窗口。
+    // 阶段 1：先用指数真实日 K 确定 20 个交易日，再合并多源涨停池；不再用自然日或空池指纹猜交易日。
     const indexRows = await fetchDaily("sh000001");
     const latestKDate = String((indexRows[indexRows.length - 1] || [])[0] || "").replaceAll("-", "");
     if (!/^\d{8}$/.test(latestKDate)) throw new Error("无法确认最新交易日");
-    const { dayMap, dates: recentDates } = selectRecentPoolDays(poolResp, latestKDate, 20);
-    const allowedDates = new Set(recentDates);
+    const recentDates = indexRows.slice(-20).map((r) => String(r[0]).replaceAll("-", "")).reverse();
+    if (recentDates.length !== 20 || new Set(recentDates).size !== 20) throw new Error("最近20个交易日数据不完整");
+    setProgress(`正在汇总涨停池（${recentDates[19]} 至 ${recentDates[0]}，多源交叉补齐）…`, 0, 20, 0);
+    const { poolResp, warnings: poolWarnings } = await fetchLimitUpPools(recentDates);
+    setProgress(`正在汇总涨停池（近 20 个交易日，拆分左右双池）…`, 20, 20, 0);
+
+    if (cancelFlag) return finish();
     const candMap = new Map();
     for (const r of poolResp) {
-      const ad = dayMap.get(r.hash);
-      if (!allowedDates.has(ad)) continue;
+      const ad = r.dt;
       for (const p of r.pool) {
         const ex = candMap.get(p.c);
         if (!ex) candMap.set(p.c, { code: p.c, m: p.m, name: p.n, lbc: p.lbc || 1, lastZT: ad, ztPrice: (p.p || 0) / 1000 });
@@ -1685,7 +1797,9 @@ async function runScan(isAuto) {
       beep();
     }
     lastHitKeys = keys;
-    if (!isAuto) toast(results.length + extendedResults.length > 0 ? `扫描完成：10日池 ${results.length} 只，20日扩展池 ${extendedResults.length} 只` : "扫描完成：双池均暂无符合条件的个股", 5000);
+    const poolNotice = poolWarnings.length ? `；数据提醒 ${poolWarnings.length} 项（${poolWarnings.slice(0, 2).join("；")}）` : "";
+    if (!isAuto) toast((results.length + extendedResults.length > 0 ? `扫描完成：10日池 ${results.length} 只，20日扩展池 ${extendedResults.length} 只` : "扫描完成：双池均暂无符合条件的个股") + poolNotice, poolWarnings.length ? 9000 : 5000);
+    else if (poolWarnings.length) toast(`自动扫描数据提醒：${poolWarnings.slice(0, 3).join("；")}`, 9000);
   } catch (e) {
     $("resultBox").innerHTML = `<div class="err">扫描失败：${esc(e.message || e)}。请检查网络后重试。</div>`;
     $("stPrelaunch").textContent = "0";
