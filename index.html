@@ -221,7 +221,8 @@
   .invalid-scroll { overflow-x: auto; }
   .invalid-scroll table { min-width: 900px; }
 
-  /* 确认信号观察池：本地持久保存，技术状态与参考位持续复核 */
+  /* 确认信号观察池：位于双池下方、暂时失效上方 */
+  #resultBox > #confirmedWatchCard { margin-top: 0; border: 0; border-top: 1px solid #27272a; border-radius: 0; }
   .watch-hd { display: flex; align-items: flex-start; gap: 10px; padding: 13px 16px 8px; flex-wrap: wrap; }
   .watch-title { font-size: 13px; font-weight: 700; color: #e4e4e7; }
   .watch-count { margin-left: auto; color: #7dd3fc; font-size: 11px; line-height: 1.6; }
@@ -335,18 +336,17 @@
         <section class="pool-panel" id="mainPool"><div class="pool-hd"><div><span class="pool-title">左侧 · 10日正式池</span><span class="pool-subtitle">最近第 1–10 个交易日涨停 · 五项硬筛 · 独立30分辅助</span></div><span class="pool-count mono" id="mainPoolCount">等待扫描</span></div><div class="pool-empty">📡 点击「开始扫描」<br>筛选最近 10 个交易日内有涨停且满足五项条件的个股</div></section>
         <section class="pool-panel" id="extendedPool"><div class="pool-hd"><div><span class="pool-title">右侧 · 20日扩展池</span><span class="pool-subtitle">最近第 11–20 个交易日涨停 · 同一五项硬筛 · 不与左池重复</span></div><span class="pool-count mono" id="extendedPoolCount">等待扫描</span></div><div class="pool-empty">🛰️ 与左池同步扫描<br>补充第 11–20 日涨停且满足同一五项条件的个股</div></section>
       </div>
+      <div class="card" id="confirmedWatchCard">
+        <div class="watch-hd">
+          <div><span class="watch-title">🎯 确认信号观察池</span><span class="pool-subtitle">日线启动确认 / 30分确认 / 30分回踩确认出现后自动加入</span></div>
+          <span id="confirmedWatchCount" class="watch-count mono">等待扫描</span>
+        </div>
+        <div class="watch-note">持续复核信号延续、转弱和结构失效，展示首次确认以来的价格变化及技术参考位。盘中触发、回踩触发不加入；离开当前双池不会自动移出。<strong style="color:#d4d4d8">信号后涨跌是相对于首次技术确认价的变化，不是实际持仓收益。</strong></div>
+        <div id="confirmedWatchBox" class="watch-grid"><div class="watch-empty">完成一次扫描后，已收盘确认的个股会保存在这里</div></div>
+        <div class="prelaunch-foot" id="confirmedWatchMeta">记录仅保存在当前浏览器和当前站点；网站打开并开启自动扫描时持续更新，关闭网页后不会后台运行。</div>
+      </div>
       <div style="padding:10px 14px;border-top:1px solid #27272a;font-size:11px;color:#52525b">涨停池：东方财富 / 同花顺 · K 线：腾讯 / 新浪 · 北交所自动回补 · 浏览器直连，无需服务器 · 全市场双池扫描约需 2–5 分钟</div>
     </div>
-  </div>
-
-  <div class="card" id="confirmedWatchCard">
-    <div class="watch-hd">
-      <div><span class="watch-title">🎯 确认信号观察池</span><span class="pool-subtitle">日线启动确认 / 30分确认 / 30分回踩确认出现后自动加入</span></div>
-      <span id="confirmedWatchCount" class="watch-count mono">等待扫描</span>
-    </div>
-    <div class="watch-note">持续复核信号延续、转弱和结构失效，展示首次确认以来的价格变化及技术参考位。盘中触发、回踩触发不加入；离开当前双池不会自动移出。<strong style="color:#d4d4d8">信号后涨跌是相对于首次技术确认价的变化，不是实际持仓收益。</strong></div>
-    <div id="confirmedWatchBox" class="watch-grid"><div class="watch-empty">完成一次扫描后，已收盘确认的个股会保存在这里</div></div>
-    <div class="prelaunch-foot" id="confirmedWatchMeta">记录仅保存在当前浏览器和当前站点；网站打开并开启自动扫描时持续更新，关闭网页后不会后台运行。</div>
   </div>
 
   <div class="card" id="prelaunchCard">
@@ -2322,7 +2322,11 @@ function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], 
     </tr>`;
   }).join("");
   const invalidSection = invalidList.length ? `<div class="invalid-box"><div class="invalid-title">暂时失效 ${invalidList.length} 只 · 具有20日窗口内涨停与阶段量价结构，但价格或均线条件失效；不计入两池命中</div><div class="invalid-scroll"><table><thead><tr><th>名称 / 代码</th><th>失效原因 / 归属</th><th>最新价</th><th colspan="3">说明</th><th>最近涨停 / 阶段量价</th><th>日K趋势</th><th></th></tr></thead><tbody>${invalidRows}</tbody></table></div></div>` : "";
-  $("resultBox").innerHTML = `<div class="pool-grid">${renderPool(list, "main")}${renderPool(extendedList, "extended")}</div>${invalidSection}`;
+  // 重绘双池时保留观察池节点及其本地事件，固定放在暂时失效区域之前。
+  const confirmedWatchCard = $("confirmedWatchCard");
+  $("resultBox").innerHTML = `<div class="pool-grid">${renderPool(list, "main")}${renderPool(extendedList, "extended")}</div>`;
+  if (confirmedWatchCard) $("resultBox").appendChild(confirmedWatchCard);
+  $("resultBox").insertAdjacentHTML("beforeend", invalidSection);
   $("resultBox").dataset.mainHits = String(list.length);
   $("resultBox").dataset.extendedHits = String(extendedList.length);
   $("resultBox").dataset.candidates = String(totalCand);
