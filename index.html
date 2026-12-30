@@ -221,6 +221,34 @@
   .invalid-scroll { overflow-x: auto; }
   .invalid-scroll table { min-width: 900px; }
 
+  /* 确认信号观察池：本地持久保存，技术状态与参考位持续复核 */
+  .watch-hd { display: flex; align-items: flex-start; gap: 10px; padding: 13px 16px 8px; flex-wrap: wrap; }
+  .watch-title { font-size: 13px; font-weight: 700; color: #e4e4e7; }
+  .watch-count { margin-left: auto; color: #7dd3fc; font-size: 11px; line-height: 1.6; }
+  .watch-note { padding: 0 16px 11px; color: #71717a; font-size: 11px; line-height: 1.7; }
+  .watch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 16px 14px; }
+  .watch-item { min-width: 0; padding: 12px; border: 1px solid #27272a; border-radius: 10px; background: #141417; }
+  .watch-item.watch-confirmed { border-color: rgba(52,211,153,.35); }
+  .watch-item.watch-weak, .watch-item.watch-invalid { border-color: rgba(251,113,133,.35); }
+  .watch-item-head { display: flex; align-items: flex-start; gap: 8px; }
+  .watch-item-name { min-width: 0; }
+  .watch-state { display: inline-block; margin-left: auto; padding: 3px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .watch-state.confirmed { color: #34d399; background: rgba(16,185,129,.12); }
+  .watch-state.tracking { color: #7dd3fc; background: rgba(56,189,248,.1); }
+  .watch-state.weak { color: #fbbf24; background: rgba(251,191,36,.1); }
+  .watch-state.invalid { color: #fb7185; background: rgba(244,63,94,.1); }
+  .watch-state.pending { color: #a1a1aa; background: rgba(161,161,170,.08); }
+  .watch-price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; }
+  .watch-price strong { font-size: 20px; }
+  .watch-change { font-size: 11px; color: #a1a1aa; }
+  .watch-strategy { margin: 8px 0; color: #d4d4d8; font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+  .watch-refs { padding: 7px 8px; border-radius: 6px; background: #18181b; color: #a1a1aa; font-size: 10px; line-height: 1.7; overflow-wrap: anywhere; }
+  .watch-meta { margin-top: 8px; color: #71717a; font-size: 10px; line-height: 1.65; overflow-wrap: anywhere; }
+  .watch-actions { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
+  .watch-actions .btn-secondary { margin-left: auto; height: 26px; padding: 0 9px; font-size: 11px; }
+  .watch-empty { grid-column: 1 / -1; padding: 25px 12px; text-align: center; color: #71717a; font-size: 12px; line-height: 1.8; }
+
+  @media (max-width: 1100px) { .watch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 960px) {
     .pool-grid { grid-template-columns: 1fr; }
     .pool-panel + .pool-panel { border-left: none; border-top: 1px solid #27272a; }
@@ -230,6 +258,8 @@
     tbody td, thead th { padding: 8px 6px; }
     .idx-row { grid-template-columns: 1fr; }
     .duo { grid-template-columns: 1fr; gap: 0; }
+    .watch-grid { grid-template-columns: 1fr; padding: 0 12px 12px; }
+    .watch-count { width: 100%; margin-left: 0; }
     .pool-hd { padding: 12px; }
     .pool-count { width: 100%; margin-left: 0; text-align: left; }
     .pool-table colgroup, .pool-table thead { display: none; }
@@ -307,6 +337,16 @@
       </div>
       <div style="padding:10px 14px;border-top:1px solid #27272a;font-size:11px;color:#52525b">涨停池：东方财富 / 同花顺 · K 线：腾讯 / 新浪 · 北交所自动回补 · 浏览器直连，无需服务器 · 全市场双池扫描约需 2–5 分钟</div>
     </div>
+  </div>
+
+  <div class="card" id="confirmedWatchCard">
+    <div class="watch-hd">
+      <div><span class="watch-title">🎯 确认信号观察池</span><span class="pool-subtitle">日线启动确认 / 30分确认 / 30分回踩确认出现后自动加入</span></div>
+      <span id="confirmedWatchCount" class="watch-count mono">等待扫描</span>
+    </div>
+    <div class="watch-note">持续复核信号延续、转弱和结构失效，展示首次确认以来的价格变化及技术参考位。盘中触发、回踩触发不加入；离开当前双池不会自动移出。<strong style="color:#d4d4d8">信号后涨跌是相对于首次技术确认价的变化，不是实际持仓收益。</strong></div>
+    <div id="confirmedWatchBox" class="watch-grid"><div class="watch-empty">完成一次扫描后，已收盘确认的个股会保存在这里</div></div>
+    <div class="prelaunch-foot" id="confirmedWatchMeta">记录仅保存在当前浏览器和当前站点；网站打开并开启自动扫描时持续更新，关闭网页后不会后台运行。</div>
   </div>
 
   <div class="card" id="prelaunchCard">
@@ -1641,6 +1681,247 @@ function getFailureReasons({ bull, last, ma5, ztPrice }) {
   return reasons;
 }
 
+/* ---------- 确认信号观察池：只在辅助数据完成后收录，不改变五项硬筛 ---------- */
+const CONFIRMED_WATCH_KEY = "hy-confirmed-watch-pool-v1";
+const CONFIRMED_WATCH_HISTORY_LIMIT = 30;
+let confirmedWatchEntries = [], confirmedWatchStorageError = false;
+const isConfirmedSignal = (r) => !!r && (r.signal === "launch" || r.m30State === "confirmed" || r.m30State === "retest");
+function getConfirmedSignalLabels(r) {
+  const labels = [];
+  if (r && r.signal === "launch") labels.push("日线启动确认");
+  if (r && r.m30State === "retest") labels.push("30分回踩确认");
+  if (r && r.m30State === "confirmed") labels.push("30分确认");
+  return labels;
+}
+function readConfirmedWatch() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CONFIRMED_WATCH_KEY) || "{}");
+    const rows = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.entries) ? parsed.entries : [];
+    return rows.filter((r) => r && typeof r === "object" && /^\d{6}$/.test(String(r.code || "")) && r.name).map((r) => ({
+      ...r, code: String(r.code), history: Array.isArray(r.history) ? r.history.slice(-CONFIRMED_WATCH_HISTORY_LIMIT) : [],
+    }));
+  } catch (e) { return []; }
+}
+function saveConfirmedWatch(entries) {
+  try {
+    localStorage.setItem(CONFIRMED_WATCH_KEY, JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), entries }));
+    confirmedWatchStorageError = false;
+    return true;
+  } catch (e) { confirmedWatchStorageError = true; return false; }
+}
+const fmtWatchPrice = (v) => finiteNum(v) == null ? "--" : finiteNum(v).toFixed(2);
+function getWatchReferenceText(r) {
+  const parts = [
+    `日线平台 ${fmtWatchPrice(r.riskPlatform == null ? r.platformHigh : r.riskPlatform)}`,
+    `30分平台 ${fmtWatchPrice(r.m30PlatformHigh)}`,
+    `缩量低点 ${fmtWatchPrice(r.shrinkLow)}`,
+    `MA5 ${fmtWatchPrice(r.ma5)} / MA10 ${fmtWatchPrice(r.ma10)}`,
+  ];
+  return parts.join(" · ");
+}
+function getWatchStrategy(r) {
+  const price = finiteNum(r && r.price), ma5 = finiteNum(r && r.ma5), ma10 = finiteNum(r && r.ma10), shrinkLow = finiteNum(r && r.shrinkLow);
+  const refs = getWatchReferenceText(r || {});
+  if (!r || r.watchDataStatus === "error" || r.structureStatus === "pending" || price == null) return {
+    key: "pending", label: "数据待核",
+    detail: r && r.watchError ? `${r.watchError}；保留最近记录，不据此判断转弱或失效。` : "本次行情或原阶段结构无法完整重建，保留历史参考位，等待接口恢复后复核。",
+    refs,
+  };
+  const broken = [];
+  if (shrinkLow != null && price < shrinkLow) broken.push(`缩量低点 ${fmtWatchPrice(shrinkLow)}`);
+  if (ma10 != null && price < ma10) broken.push(`MA10 ${fmtWatchPrice(ma10)}`);
+  if (broken.length) return {
+    key: "invalid", label: "结构失效",
+    detail: `最新价 ${fmtWatchPrice(price)} 已跌破${broken.join("与")}；原技术确认结构失效，仅保留复核，不据此自动交易。`, refs,
+  };
+  if (r.bull === false || (ma5 != null && price <= ma5)) return {
+    key: "weak", label: "转弱提醒",
+    detail: `${r.bull === false ? "均线多头已破坏" : `最新价未守住 MA5 ${fmtWatchPrice(ma5)}`}；先观察能否重新站回 MA5，MA10 与缩量低点作为下一层结构参考。`, refs,
+  };
+  if (isConfirmedSignal(r)) return {
+    key: "confirmed", label: "确认延续",
+    detail: `${getConfirmedSignalLabels(r).join(" + ")}仍在；继续观察已收盘信号能否守住对应平台，跌回参考位时按转弱或失效处理，不将确认理解为保收益买入指令。`, refs,
+  };
+  return {
+    key: "tracking", label: "跟踪观察",
+    detail: "当前没有新的已收盘确认，原记录继续保留；等待下一次日线或30分收盘确认，不以盘中触发替代确认。", refs,
+  };
+}
+function makeConfirmedWatchRecord(r, previous = null, now = new Date()) {
+  const prior = previous && typeof previous === "object" ? previous : {};
+  const { history: priorHistory, watchState: _ws, watchLabel: _wl, strategyDetail: _sd, watchRefs: _wr, changeSinceConfirm: _cc, ...priorData } = prior;
+  const labels = getConfirmedSignalLabels(r), confirmed = labels.length > 0;
+  const firstPrice = finiteNum(prior.firstPrice) != null ? finiteNum(prior.firstPrice) : finiteNum(r.price);
+  const record = {
+    ...priorData, ...r,
+    code: String(r.code), name: String(r.name || prior.name || r.code),
+    firstConfirmedAt: prior.firstConfirmedAt || now.toISOString(),
+    firstTradingDate: prior.firstTradingDate || r.kDate || "",
+    firstSignal: prior.firstSignal || labels.join(" + ") || "技术确认",
+    firstPrice,
+    lastSignal: confirmed ? labels.join(" + ") : (prior.lastSignal || prior.firstSignal || "技术确认"),
+    lastConfirmedAt: confirmed ? now.toISOString() : (prior.lastConfirmedAt || prior.firstConfirmedAt || now.toISOString()),
+    lastSeenAt: now.toISOString(),
+    confirmedTypes: [...new Set([...(Array.isArray(prior.confirmedTypes) ? prior.confirmedTypes : []), ...labels])],
+    watchDataStatus: r.watchDataStatus || "ok",
+    structureStatus: r.structureStatus || "ok",
+    watchError: r.watchError || "",
+  };
+  record.changeSinceConfirm = firstPrice > 0 && finiteNum(record.price) != null ? (finiteNum(record.price) / firstPrice - 1) * 100 : null;
+  const strategy = getWatchStrategy(record);
+  record.watchState = strategy.key;
+  record.watchLabel = strategy.label;
+  record.strategyDetail = strategy.detail;
+  record.watchRefs = strategy.refs;
+  const history = Array.isArray(priorHistory) ? priorHistory.slice(-CONFIRMED_WATCH_HISTORY_LIMIT) : [];
+  const signature = [record.kDate || "", record.price, record.signal, record.m30State, record.watchState].join("|");
+  if (!history.length || history[history.length - 1].signature !== signature) {
+    history.push({
+      signature, at: record.lastSeenAt, tradingDate: record.kDate || "", price: finiteNum(record.price),
+      signal: record.signal || "", m30State: record.m30State || "", watchState: record.watchState,
+    });
+  }
+  record.history = history.slice(-CONFIRMED_WATCH_HISTORY_LIMIT);
+  return record;
+}
+async function refreshWatchEntry(entry, rankMap = null) {
+  let current = { ...entry }, dailyError = "";
+  try {
+    const rows = await fetchDaily(txCode(entry));
+    const closes = rows.map((x) => Number(x[2]));
+    if (closes.length < 20 || closes.some((x) => !Number.isFinite(x))) throw new Error("观察股日K不足20根");
+    const last = closes[closes.length - 1], prevClose = closes[closes.length - 2];
+    const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+    const ma5 = avg(closes.slice(-5)), ma10 = avg(closes.slice(-10)), ma20 = avg(closes.slice(-20));
+    const ztIdx = rows.findIndex((x) => String(x[0]).replaceAll("-", "") === String(entry.lastZT || ""));
+    // 旧索引属于上一次滚动窗口，绝不能直接套到新日K；必须按最近涨停日重新定位并重算。
+    const volumeSignal = ztIdx >= 0 ? resolveVolumeSignal(rows, ztIdx) : null;
+    const base = {
+      ...entry, ...calcStrength(closes), price: last,
+      pct: prevClose ? (last / prevClose - 1) * 100 : null,
+      ma5, ma10, ma20, bull: ma5 > ma10 && ma10 > ma20,
+      ma5Bias: ma5 > 0 ? (last / ma5 - 1) * 100 : null,
+      rk: rankMap ? (rankMap.get(entry.code) || 0) : 0,
+      watchDataStatus: volumeSignal ? "ok" : "partial",
+      structureStatus: volumeSignal ? "ok" : "pending",
+      watchError: volumeSignal ? "" : "最近40根日K无法重建原放量缩量阶段，已保留历史参考位",
+    };
+    if (volumeSignal) {
+      current = { ...base, ...volumeSignal.phase, ...volumeSignal.signalState };
+      Object.assign(current, getBreakoutQuality(rows, current), getRiskReferences(rows, current));
+    } else {
+      current = {
+        ...base, signal: "watch", signalLabel: "结构待核",
+        signalDetail: "原阶段已超出当前可重建窗口或量能结构不再完整，不沿用旧阶段索引计算新状态",
+        platformPremium: null,
+      };
+    }
+  } catch (e) {
+    dailyError = "日K接口暂不可用，价格与结构沿用最近保存记录";
+    current = { ...entry, watchDataStatus: "error", structureStatus: "pending", watchError: dailyError };
+  }
+  try {
+    const rows = await fetchM30(txCode(current));
+    Object.assign(current, getM30Signal(rows, current));
+  } catch (e) {
+    Object.assign(current, m30Unknown("观察股30分接口暂不可用，保留原确认记录并等待复核"));
+  }
+  return makeConfirmedWatchRecord(current, entry);
+}
+const confirmedWatchStateOrder = { confirmed: 0, tracking: 1, weak: 2, invalid: 3, pending: 4 };
+function sortConfirmedWatch(entries) {
+  return [...entries].sort((a, b) =>
+    (confirmedWatchStateOrder[a.watchState] ?? 4) - (confirmedWatchStateOrder[b.watchState] ?? 4) ||
+    String(b.lastSeenAt || "").localeCompare(String(a.lastSeenAt || "")) || String(a.code).localeCompare(String(b.code)));
+}
+async function updateConfirmedWatchPool(allResults, rankMap = null, industrySnapshot = null) {
+  const now = new Date(), previous = new Map(readConfirmedWatch().map((r) => [r.code, r])), next = new Map();
+  for (const r of allResults) {
+    const old = previous.get(r.code);
+    // 新股票只有已收盘确认才加入；已经在观察池中的股票即使本轮不再确认也照常更新。
+    if (old || isConfirmedSignal(r)) next.set(r.code, makeConfirmedWatchRecord(r, old, now));
+  }
+  const refreshed = [], refreshQueue = [...previous.values()].filter((r) => !next.has(r.code));
+  await Promise.all(Array.from({ length: Math.min(3, refreshQueue.length) }, async () => {
+    while (refreshQueue.length) {
+      const old = refreshQueue.shift();
+      try {
+        const updated = await refreshWatchEntry(old, rankMap);
+        refreshed.push(updated); next.set(old.code, updated);
+      } catch (e) {
+        const fallback = makeConfirmedWatchRecord({ ...old, watchDataStatus: "error", structureStatus: "pending", watchError: "本次复核异常，保留最近记录" }, old);
+        refreshed.push(fallback); next.set(old.code, fallback);
+      }
+    }
+  }));
+  // 离开双池的历史确认股仅补充辅助信息；任何资金或资讯接口异常都不会删除记录。
+  if (refreshed.length) {
+    try {
+      const capitalMap = await fetchCapitalMap(refreshed);
+      for (const r of refreshed) {
+        const fund = capitalMap.get(r.code);
+        if (!fund) continue;
+        r.fundAmount = fund.fundAmount; r.fundRatio = fund.fundRatio; r.fundDate = fund.fundDate || "";
+        r.fundSource = fund.fundSource || ""; r.industry = fund.industry || r.industry || "";
+      }
+    } catch (e) {}
+    if (industrySnapshot) applyIndustryResonance(refreshed, industrySnapshot);
+    const newsQueue = [...refreshed];
+    await Promise.all(Array.from({ length: Math.min(3, newsQueue.length) }, async () => {
+      while (newsQueue.length) {
+        const r = newsQueue.shift();
+        try { Object.assign(r, await fetchInfoFit(r.name, r.industry)); } catch (e) {}
+      }
+    }));
+  }
+  const entries = sortConfirmedWatch([...next.values()]);
+  confirmedWatchEntries = entries;
+  saveConfirmedWatch(entries);
+  renderConfirmedWatchPool(entries, false);
+  return entries;
+}
+function fmtConfirmedWatchTime(value) {
+  if (!value) return "--";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return String(value);
+  try { return date.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }); }
+  catch (e) { return date.toLocaleString("zh-CN", { hour12: false }); }
+}
+function renderConfirmedWatchPool(entries, stale = false) {
+  const list = sortConfirmedWatch(Array.isArray(entries) ? entries : []);
+  const confirmed = list.filter((r) => r.watchState === "confirmed").length;
+  const risks = list.filter((r) => r.watchState === "weak" || r.watchState === "invalid").length;
+  $("confirmedWatchCount").textContent = `${stale ? "本地缓存 · " : ""}${list.length} 只 · 确认延续 ${confirmed} · 转弱/失效 ${risks}`;
+  $("confirmedWatchMeta").textContent = `${stale ? "以下为最近保存记录，等待本次刷新，不代表实时状态；" : "本轮已完成技术复核；"}记录仅保存在当前浏览器和当前站点，清除缓存会丢失且不同设备不同步。网站打开并开启每10分钟自动扫描时持续更新，关闭网页后不会后台运行。${confirmedWatchStorageError ? " 当前浏览器存储不可用，刷新后可能丢失。" : ""}`;
+  if (!list.length) {
+    $("confirmedWatchBox").innerHTML = `<div class="watch-empty">暂无确认信号记录<br><span style="color:#52525b">只有日线启动确认、30分确认或30分回踩确认才加入；盘中触发不会加入</span></div>`;
+    return;
+  }
+  $("confirmedWatchBox").innerHTML = list.map((r) => {
+    const tx = txCode(r), state = ["confirmed", "tracking", "weak", "invalid", "pending"].includes(r.watchState) ? r.watchState : "pending";
+    const change = finiteNum(r.changeSinceConfirm), currentSignals = [r.signalLabel, r.m30Label].filter(Boolean);
+    return `<article class="watch-item watch-${state}" data-watch-code="${r.code}" data-watch-state="${state}">
+      <div class="watch-item-head"><div class="watch-item-name"><span class="nm">${esc(r.name)}</span><br><span class="cd mono">${r.code}</span></div><span class="watch-state ${state}">${esc(r.watchLabel || "数据待核")}</span></div>
+      <div class="watch-price"><strong class="mono ${cls(r.pct)}">${fmtWatchPrice(r.price)}</strong><span class="mono ${cls(r.pct)}">${sgn(r.pct)}%</span><span class="watch-change mono ${cls(change)}">信号后 ${change == null ? "--" : sgn(change) + "%"}</span></div>
+      <div class="watch-meta">首次确认 ${esc(fmtConfirmedWatchTime(r.firstConfirmedAt))} · 首次价 ${fmtWatchPrice(r.firstPrice)}<br>${esc(r.firstSignal || "技术确认")} · 当前 ${esc(currentSignals.join(" / ") || "等待复核")}</div>
+      <div class="watch-strategy">${esc(r.strategyDetail || "等待本次技术复核")}</div>
+      <div class="watch-refs">${esc(r.watchRefs || getWatchReferenceText(r))}</div>
+      <div class="watch-meta">最近复核 ${esc(fmtConfirmedWatchTime(r.lastSeenAt))} · 日K ${esc(r.kDate || "待核")}<br>信号后涨跌相对首次技术确认价，不是实际持仓收益；参考位不是自动买卖指令。</div>
+      <div class="watch-actions"><a class="q" href="https://gu.qq.com/${tx}" target="_blank" rel="noopener">行情 ↗</a><button class="btn-secondary" type="button" data-remove-watch="${r.code}" aria-label="将 ${esc(r.name)} 移出观察">移出观察</button></div>
+    </article>`;
+  }).join("");
+  $("confirmedWatchBox").querySelectorAll("[data-remove-watch]").forEach((button) => {
+    button.addEventListener("click", () => removeConfirmedWatch(button.dataset.removeWatch));
+  });
+}
+function removeConfirmedWatch(code) {
+  const entries = readConfirmedWatch().filter((r) => r.code !== String(code));
+  confirmedWatchEntries = entries;
+  saveConfirmedWatch(entries);
+  renderConfirmedWatchPool(entries, false);
+  toast("已移出观察；若后续再次出现已收盘确认，会按信号重新加入", 3500);
+}
+
 async function runScan(isAuto) {
   if (running) return;
   running = true; cancelFlag = false;
@@ -1678,6 +1959,9 @@ async function runScan(isAuto) {
     const candidates = [...candMap.values()];
     $("stCand").textContent = candidates.length;
     if (candidates.length === 0) {
+      // 本轮没有候选也要复核历史确认股，空候选不等于清空观察池。
+      try { await updateConfirmedWatchPool([], await rankPromise, await industryPromise); }
+      catch (e) { renderConfirmedWatchPool(readConfirmedWatch(), true); }
       renderResults([], 0, ((Date.now() - t0) / 1000).toFixed(0), false, [], latestKDate, []);
       toast("近 20 个交易日涨停池为空或接口暂不可用，请稍后重试", 6000);
       return finish();
@@ -1782,6 +2066,15 @@ async function runScan(isAuto) {
         }
       }
     }));
+    if (cancelFlag) return finish();
+    $("statusTxt").textContent = "正在更新确认信号观察池并复核历史确认股…";
+    try {
+      await updateConfirmedWatchPool(allResults, rankMap, industrySnapshot);
+    } catch (e) {
+      confirmedWatchEntries = readConfirmedWatch();
+      renderConfirmedWatchPool(confirmedWatchEntries, true);
+      $("confirmedWatchMeta").textContent = "本次观察池复核异常，以上仅为最近本地记录；不会自动删除确认股。" + ($("confirmedWatchMeta").textContent || "");
+    }
     if (cancelFlag) return finish();
     results.sort(compareActiveResults);
     extendedResults.sort(compareActiveResults);
@@ -2043,6 +2336,8 @@ function renderResults(list, totalCand, secs, rankOk = false, invalidList = [], 
 
 $("btnExportSnapshots").addEventListener("click", exportPrelaunchSnapshots);
 updateSnapshotMeta();
+confirmedWatchEntries = readConfirmedWatch();
+renderConfirmedWatchPool(confirmedWatchEntries, true);
 $("btnStart").addEventListener("click", () => runScan(false));
 $("btnStop").addEventListener("click", () => { cancelFlag = true; });
 $("autoSw").addEventListener("click", function () {
