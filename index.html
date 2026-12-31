@@ -369,7 +369,7 @@
     <b>位置与参考失效位：</b>距平台涨幅＝（最新价 ÷ 当前平台 − 1）× 100%，MA5 乖离＝（最新价 ÷ MA5 − 1）× 100%；另展示当前突破平台、缩量区间最低价、现价距缩量低点百分比及 MA5 / MA10。它们只用于观察结构风险，不是自动卖出指令，不新增五项硬筛选门槛。<br>
     <b>突破质量（辅助）：</b>仅对启动确认和盘中触发计算。上影线 ≥ 2% 或收盘位置 &lt; 60% 为长上影分歧；量比 ≥ 2.5 为巨量分歧，两者同时出现为巨量长上影；量比 ≤ 2 且收盘位置 ≥ 70% 为温和突破，其余为放量突破。质量只影响同组次级排序，不淘汰股票。<br>
     <b>行业共振（辅助）：</b>新增东财行业涨幅榜和行业主力净流入榜。个股行业字段与行业名称规范化精确匹配，不用概念名称猜测；展示涨幅名次、资金名次、本页双池同行业命中数。双榜均上榜为双榜共振，单榜为对应单项共振；未上榜不代表利空，行业数据缺失不影响五项命中。该榜单是当前快照，不回填历史。<br>
-    <b>30 分钟买点（辅助层）：</b>仅对左右两池的五项命中股分别获取 30 分 K，绝不剔除日线命中。近 2 个交易日内，30 分 K 成交量 ≥ 前 5 根均量 × 1.5，且收阳、收盘高于前一根；开盘及午后首根改用历史同时段最多 5 根均量。原确认要求最新收盘高于最近有效放量 K 收盘价及其之前最多 6 根 K 的最高价，之后每根收盘守住平台。新增回踩结构要求：先放量走强并突破平台，随后最低价触及平台上方 1% 范围且收盘守住，再次出现同口径放量走强；已收盘标记“30分回踩确认”，未收盘标记“30分回踩触发”。突破后收回平台内标记“30分回落”。距日线平台涨幅 &gt; 8% 或 MA5 乖离 &gt; 5% 时标记“30分位置偏高”；接口异常或日期不一致显示“30分待核”，均不当作不符合五项条件。<br>
+    <b>30 分钟买点（辅助层）：</b>仅对左右两池的五项命中股分别获取 30 分 K，绝不剔除日线命中。近 2 个交易日内，30 分 K 成交量 ≥ 前 5 根均量 × 1.5，且收阳、收盘高于前一根；开盘及午后首根改用历史同时段最多 5 根均量。原确认只要求最新价高于最近有效放量 K 线收盘价，不再要求同时突破短期平台或逐根守住平台。新增回踩结构要求：先放量走强并突破平台，随后最低价触及平台上方 1% 范围且收盘守住，再次出现同口径放量走强；已收盘标记“30分回踩确认”，未收盘标记“30分回踩触发”。原确认曾高于放量 K 收盘价、随后回到其下方时标记“30分回落”。距日线平台涨幅 &gt; 8% 或 MA5 乖离 &gt; 5% 时标记“30分位置偏高”；接口异常或日期不一致显示“30分待核”，均不当作不符合五项条件。<br>
     <b>结果排序：</b>两池分别排序，不跨池混排；先按日线状态，再按 30 分回踩确认、回踩触发、原确认、原盘中触发、位置偏高、等待、回落、待核；启动确认与盘中触发组内再按首次突破、启动第几日、距平台涨幅排序；随后依次比较突破质量、行业共振、近 10 日 / 近 5 日 / 当日涨幅、资金介入度、市场信息贴合度、市场人气、最近涨停日期和代码。资金介入度优先使用东财当日主力净流入，缺失时依次使用东财最近资金交易日历史与新浪最近净流入；两者口径不同并明确标注。市场信息贴合度只分析近 7 天与个股或所属行业明确相关的政策、产业和行业公开资讯，不以纯交易快评或常规公告替代；市场人气采用东方财富人气榜 TOP100。所有辅助排序都不构成收益保证或买卖建议。
   </div>
 
@@ -1518,20 +1518,21 @@ function getM30Signal(rawRows, daily = {}, now = new Date()) {
     m30Detail: `放量K ${signal.time.slice(8)} 已形成，等待后续K线站上其收盘价 ${signal.close.toFixed(2)}`,
     m30HoldBars: 0, m30PriceExtended: false,
   };
-  const aboveNow = latest.close > signal.close && latest.close > signal.platformHigh;
-  const everAbove = after.some((x) => x.close > signal.close && x.close > signal.platformHigh);
-  const holding = after.every((x) => x.close > signal.platformHigh);
-  const holdBars = after.filter((x) => x.close > signal.platformHigh).length;
+  // 原30分确认只看用户指定条件：当前价高于最近有效放量K的收盘价。
+  // 短期平台仍用于独立回踩结构展示，不再作为原确认的附加门槛。
+  const aboveNow = latest.close > signal.close;
+  const everAbove = after.some((x) => x.close > signal.close);
+  const holdBars = after.filter((x) => x.close > signal.close).length;
   const extended = isM30Extended(daily);
-  if (everAbove && latest.close <= signal.platformHigh) return {
+  if (everAbove && latest.close <= signal.close) return {
     ...common, m30State: "fallback", m30Label: "30分回落",
-    m30Detail: `突破后最新30分收盘回到平台 ${signal.platformHigh.toFixed(2)} 内，等待新结构`,
+    m30Detail: `突破后最新30分收盘回到放量K收盘价 ${signal.close.toFixed(2)} 下方，等待重新高于该价格`,
     m30HoldBars: holdBars, m30PriceExtended: extended,
   };
-  if (aboveNow && holding) {
+  if (aboveNow) {
     if (extended) return {
       ...common, m30State: "extended", m30Label: "30分位置偏高",
-      m30Detail: `30分结构成立，但距日线平台或MA5过远；仅提示，不列入买点确认`,
+      m30Detail: `当前价已高于放量K收盘价，但距日线平台或MA5过远；仅提示，不列入买点确认`,
       m30HoldBars: holdBars, m30PriceExtended: true,
     };
     const barState = getM30BarState(latest.time, now);
@@ -1540,15 +1541,13 @@ function getM30Signal(rawRows, daily = {}, now = new Date()) {
     return {
       ...common, m30State: confirmed ? "confirmed" : "trigger",
       m30Label: confirmed ? "30分确认" : "30分盘中触发",
-      m30Detail: `${confirmed ? "30分收盘" : "盘中暂"}站上放量K ${signal.close.toFixed(2)} 与平台 ${signal.platformHigh.toFixed(2)} · 放量 ${signal.volumeRatio.toFixed(2)}× · 保持 ${holdBars} 根${confirmed ? "" : "，等待收盘"}`,
+      m30Detail: `${confirmed ? "30分收盘" : "盘中最新价"} ${latest.close.toFixed(2)} 高于放量K收盘价 ${signal.close.toFixed(2)} · 放量 ${signal.volumeRatio.toFixed(2)}×${confirmed ? "" : "，等待收盘"}`,
       m30HoldBars: holdBars, m30PriceExtended: false,
     };
   }
   return {
     ...common, m30State: "watch", m30Label: "30分等待",
-    m30Detail: !holding
-      ? "突破后曾有30分收盘跌回平台，等待新的放量结构"
-      : `最新30分收盘 ${latest.close.toFixed(2)} 尚未同时高于放量K ${signal.close.toFixed(2)} 与平台 ${signal.platformHigh.toFixed(2)}`,
+    m30Detail: `最新30分收盘 ${latest.close.toFixed(2)} 尚未高于放量K收盘价 ${signal.close.toFixed(2)}`,
     m30HoldBars: holdBars, m30PriceExtended: extended,
   };
 }
