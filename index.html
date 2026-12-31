@@ -438,25 +438,37 @@ async function fetchDaily(tx) {
 // 东财历史涨停池保留期有限；每个真实交易日合并东财与同花顺，避免把接口空池误判为当日零涨停。
 const THS_LIMIT_UP_FIELDS = "199112,10,9001,330323,330324,330325,9002,330329,133971,133970,1968584,3475914,9003,9004";
 async function fetchThsLimitUpPool(dt) {
-  let page = 1, pages = 1;
-  const info = [];
-  while (page <= pages) {
-    const url = `https://data.10jqka.com.cn/dataapi/limit_up/limit_up_pool?page=${page}&limit=200&field=${THS_LIMIT_UP_FIELDS}&filter=HS,GEM2STAR&order_field=330324&order_type=0&date=${dt}`;
-    const resp = await fetch(url, { signal: AbortSignal.timeout(15000) });
-    if (!resp.ok) throw new Error("同花顺涨停池 HTTP " + resp.status);
-    const data = await resp.json();
-    if (data.status_code !== 0 || !data.data || !Array.isArray(data.data.info)) throw new Error(data.status_msg || "同花顺涨停池格式异常");
-    info.push(...data.data.info);
-    pages = Math.max(1, Number(data.data.page && data.data.page.count) || 1);
-    const total = Number(data.data.page && data.data.page.total) || 0;
-    if (page === pages && info.length !== total) throw new Error("同花顺涨停池分页不完整");
-    page++;
+  let lastErr;
+  // 同花顺偶发返回 status_code=0 的空池；仅对异常或空池退避重试一次，避免漏掉整个交易日。
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      let page = 1, pages = 1;
+      const info = [];
+      while (page <= pages) {
+        const url = `https://data.10jqka.com.cn/dataapi/limit_up/limit_up_pool?page=${page}&limit=200&field=${THS_LIMIT_UP_FIELDS}&filter=HS,GEM2STAR&order_field=330324&order_type=0&date=${dt}`;
+        const resp = await fetch(url, { signal: AbortSignal.timeout(15000) });
+        if (!resp.ok) throw new Error("同花顺涨停池 HTTP " + resp.status);
+        const data = await resp.json();
+        if (data.status_code !== 0 || !data.data || !Array.isArray(data.data.info)) throw new Error(data.status_msg || "同花顺涨停池格式异常");
+        info.push(...data.data.info);
+        pages = Math.max(1, Number(data.data.page && data.data.page.count) || 1);
+        const total = Number(data.data.page && data.data.page.total) || 0;
+        if (page === pages && info.length !== total) throw new Error("同花顺涨停池分页不完整");
+        page++;
+      }
+      const rows = info.filter((x) => x.code && x.name && Number(x.latest) > 0).map((x) => ({
+        c: String(x.code), n: String(x.name), m: String(x.code).startsWith("6") ? 1 : 0,
+        p: Math.round(Number(x.latest) * 1000),
+        lbc: x.high_days === "首板" ? 1 : Number((String(x.high_days || "").match(/(\d+)天(\d+)板/) || [])[2]) || 1,
+      }));
+      if (!rows.length) throw new Error("同花顺涨停池为空");
+      return rows;
+    } catch (e) {
+      lastErr = e;
+      if (attempt === 0) await sleep(600);
+    }
   }
-  return info.filter((x) => x.code && x.name && Number(x.latest) > 0).map((x) => ({
-    c: String(x.code), n: String(x.name), m: String(x.code).startsWith("6") ? 1 : 0,
-    p: Math.round(Number(x.latest) * 1000),
-    lbc: x.high_days === "首板" ? 1 : Number((String(x.high_days || "").match(/(\d+)天(\d+)板/) || [])[2]) || 1,
-  }));
+  throw lastErr;
 }
 async function fetchSinaStockList(node) {
   const base = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.";
@@ -2094,7 +2106,10 @@ async function runScan(isAuto) {
     if (!isAuto) toast((results.length + extendedResults.length > 0 ? `扫描完成：10日池 ${results.length} 只，20日扩展池 ${extendedResults.length} 只` : "扫描完成：双池均暂无符合条件的个股") + poolNotice, poolWarnings.length ? 9000 : 5000);
     else if (poolWarnings.length) toast(`自动扫描数据提醒：${poolWarnings.slice(0, 3).join("；")}`, 9000);
   } catch (e) {
+    // 接口失败只替换扫描结果，保留观察池节点；恢复网络后可直接重试。
+    const confirmedWatchCard = $("confirmedWatchCard");
     $("resultBox").innerHTML = `<div class="err">扫描失败：${esc(e.message || e)}。请检查网络后重试。</div>`;
+    if (confirmedWatchCard) $("resultBox").appendChild(confirmedWatchCard);
     $("stPrelaunch").textContent = "0";
     $("prelaunchCount").textContent = "扫描未完成";
     $("prelaunchBox").innerHTML = `<div class="err">扫描未完成，启动前观察未更新；请勿沿用上一轮结果</div>`;
@@ -2344,18 +2359,27 @@ confirmedWatchEntries = readConfirmedWatch();
 renderConfirmedWatchPool(confirmedWatchEntries, true);
 $("btnStart").addEventListener("click", () => runScan(false));
 $("btnStop").addEventListener("click", () => { cancelFlag = true; });
-$("autoSw").addEventListener("click", function () {
-  const on = !this.classList.contains("on");
-  this.classList.toggle("on", on);
+const AUTO_SCAN_KEY = "hy-auto-scan-enabled-v1";
+function readAutoScanPreference() {
+  // 实时监控默认开启；用户手动关闭后，刷新仍尊重关闭选择。
+  try { return localStorage.getItem(AUTO_SCAN_KEY) !== "0"; }
+  catch (e) { return true; }
+}
+function setAutoScan(on, notify = false) {
+  clearInterval(autoTimer);
+  autoTimer = null;
+  $("autoSw").classList.toggle("on", on);
+  try { localStorage.setItem(AUTO_SCAN_KEY, on ? "1" : "0"); } catch (e) {}
   if (on) {
     runScan(true);
     autoTimer = setInterval(() => runScan(true), AUTO_MS);
-    toast("已开启每 10 分钟自动扫描", 3000);
-  } else {
-    clearInterval(autoTimer);
-    toast("已关闭每 10 分钟自动扫描", 3000);
   }
+  if (notify) toast(on ? "已开启每 10 分钟自动扫描，刷新后自动恢复" : "已关闭每 10 分钟自动扫描，刷新后保持关闭", 3000);
+}
+$("autoSw").addEventListener("click", function () {
+  setAutoScan(!this.classList.contains("on"), true);
 });
+setAutoScan(readAutoScanPreference());
 </script>
 </body>
 </html>
